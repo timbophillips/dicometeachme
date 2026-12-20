@@ -1,52 +1,61 @@
-# RadiopaediaConnect
+# wailuku
 
-An open-source uploader for [Radiopaedia](https://radiopaedia.org), the collaborative radiology resource.
+Turn PACS studies into teaching cases.
 
-RadiopaediaConnect is a self-hosted ASP.NET Core web application that integrates with a hospital PACS (Picture Archiving and Communication System) and the Radiopaedia teaching-file platform. It accepts DICOM studies via a built-in C-STORE SCP listener, allows radiologists to select and submit cases to Radiopaedia, and manages the OAuth2 authentication flow against the Radiopaedia API.
+wailuku is a self-hosted web app that sits next to a hospital PACS. You pick studies and
+series, set the window, crop and trim them, and then either:
 
-## Why open source?
+- **upload the case to [Radiopaedia](https://radiopaedia.org)** as a draft, using your
+  Radiopaedia account, or
+- **export it for teaching** as a case bundle: a zip of anonymised frames plus `case.json`,
+  which the built-in teaching editor (`/teach`) turns into a stepwise teaching case with
+  quizzes and annotations.
 
-Radiopaedia is built by the radiology community, and we want to make contributing cases as easy as possible. By publishing this code we hope to:
-
-- provide a working reference implementation for integrating with the Radiopaedia API
-- make it straightforward for radiology departments to set up their own uploader
-- encourage PACS vendors (and anyone else) to build Radiopaedia upload support into their products
+wailuku is a fork of RadiopaediaConnect, the open-source uploader published by Radiopaedia
+(see [Origin](#origin)).
 
 ## Features
 
-- Free: RadiopaediaConnect is 100% free
-- License: open source, Apache 2.0 license
-- Client side anonimisation: no patient information leaves your institution, everything is done on your end before uploading begins
-- Redacting: blacking out areas of images before uploading
-- Reduce image number: easily trim large stacks or select to upload only every second or third image
-- Fast: uploading cases using RadiopaediaConnect is much faster than using the browser, allowing you to collect cases while reporting
-- Draft submission: cases are submitted as drafts, giving you full control before publishing
-- Case sync: My Cases checks your Radiopaedia case list, so you can see which of your uploads are still drafts, which have been published, and which no longer exist on Radiopaedia
-- Safe additions: extra imaging can only be added to a case while it is still a draft, checked with Radiopaedia before anything is uploaded
+- Anonymisation on your own machine: no patient information leaves your institution
+- Per-series window/level with CT presets, applied to both PNG and native DICOM uploads
+- Cropping and redaction (blacking out burned-in text) before anything is uploaded or exported
+- Trim stacks, or keep only every second or third image
+- Radiopaedia uploads as drafts, with case sync and safe additions to draft cases
+- Teaching export: frames as JPEG, WebP or PNG with stable anonymous IDs, as a downloadable zip
+- Teaching editor that works offline on the zip alone: no PACS, no patient data
 
-## Getting Started
+## Running it for development
 
-Installation instructions and links to the docker container are available at [https://radiopaedia.org/radiopaediaconnect](https://radiopaedia.org/radiopaediaconnect)
+Backend (ASP.NET Core, .NET 10) and frontend (React + Vite, Yarn 4):
 
-## API Documentation
+```bash
+WAILUKU_SCP_PORT=11112 WAILUKU_DATA_PATH=$HOME/.local/share/wailuku-dev \
+WAILUKU_EXPORT_PATH=$HOME/wailuku-exports dotnet run --launch-profile http
 
-For details on the Radiopaedia API, see [radiopaedia.org/api-documentation](https://radiopaedia.org/api-documentation).
+cd ClientApp && yarn install && yarn dev     # https://localhost:5173
+```
+
+Settings → Radiopaedia needs OAuth credentials from
+[radiopaedia.org/oauth/applications](https://radiopaedia.org/oauth/applications) for the
+Radiopaedia side. The teaching editor needs no login. Environment variables are also read
+under their upstream `RCONNECT_` names. See [SECURITY.md](SECURITY.md) before installing it
+anywhere real.
+
+Use anonymised or test data when developing.
+
+## Origin
+
+wailuku is a fork of [RadiopaediaConnect](https://github.com/radiopaedia/RadiopaediaConnect),
+Copyright 2026 Radiopaedia Australia Pty Ltd, licensed under the
+[Apache License 2.0](LICENSE). See [NOTICE](NOTICE). It is not made, endorsed or supported
+by Radiopaedia. Please don't send questions about wailuku to Radiopaedia.
+
+Uploads go through the [Radiopaedia API](https://radiopaedia.org/api-documentation). The
+Radiopaedia API, the Radiopaedia platform and all content hosted on Radiopaedia remain
+subject to the [Radiopaedia Terms of Use](https://radiopaedia.org/terms). The Radiopaedia
+name, logo and trademarks are the property of Radiopaedia Australia Pty Ltd. They are used
+here only to describe where this software came from and the service it uploads to.
 
 ## Licence
 
-This project is licensed under the [Apache License 2.0](LICENSE).
-
-### Important Notice
-
-This licence applies to the RadiopaediaConnect source code only. The Radiopaedia API, the Radiopaedia platform, and all content hosted on Radiopaedia (including user-contributed cases, articles, and images) remain subject to the [Radiopaedia Terms of Use](https://radiopaedia.org/terms). Use of the Radiopaedia API requires a valid Radiopaedia account and compliance with those terms.
-
-The Radiopaedia name, logo, and trademarks are the property of Radiopaedia Australia Pty Ltd and may not be used without prior written permission, except as required for reasonable and customary use in describing the origin of this software.
-
-## Contributing
-
-We welcome contributions. Please open an issue or submit a pull request.
-
-## Contact
-
-- Email: [general@radiopaedia.org](mailto:general@radiopaedia.org)
-- Forum: [Radiopaedia Chat](https://radiopaedia.org/chat/main/channels/radiopaediaconnect) - you need to log in with your Radiopaedia account
+[Apache License 2.0](LICENSE).

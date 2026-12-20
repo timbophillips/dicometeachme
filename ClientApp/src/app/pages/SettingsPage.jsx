@@ -31,7 +31,7 @@ const SettingsPage = () => {
 
     // Local settings state
     const [localSettings, setLocalSettings] = useState({
-        storageScpAeTitle: 'RCONNECT_SCP',
+        storageScpAeTitle: 'WAILUKU',
         maxConcurrentDownloads: 5,
         radiopaediaClientId: '',
         radiopaediaClientSecret: '',
@@ -151,7 +151,7 @@ const SettingsPage = () => {
         }
     };
 
-    const emptyNode = { name: '', aeTitle: '', host: '', port: 104, callingAe: 'RCONNECT_SCU', sortOrder: nodes.length };
+    const emptyNode = { name: '', aeTitle: '', host: '', port: 104, callingAe: 'WAILUKU_SCU', sortOrder: nodes.length };
 
     const handleSaveNode = async () => {
         if (!editingNode) return;
@@ -265,8 +265,8 @@ const SettingsPage = () => {
                 method: 'POST',
                 headers: apiHeaders(),
                 body: JSON.stringify({
-                    subject: 'RadiopaediaConnect SMTP Test',
-                    body: 'This is a test notification from RadiopaediaConnect. Your SMTP configuration is working correctly.',
+                    subject: 'wailuku SMTP Test',
+                    body: 'This is a test notification from wailuku. Your SMTP configuration is working correctly.',
                 }),
             });
             if (res.ok) {
@@ -397,7 +397,7 @@ const SettingsPage = () => {
                                         onChange={(e) => setLocalSettings((s) => ({ ...s, storageScpAeTitle: e.target.value }))}
                                         className="w-full rounded-md border border-slate-300 dark:border-slate-600 dark:bg-slate-900 px-3 py-2 text-sm shadow-sm"
                                         maxLength={16}
-                                        placeholder="RCONNECT_SCP"
+                                        placeholder="WAILUKU"
                                     />
                                     <p className="mt-1 text-xs text-slate-400">Max 16 characters. Case-sensitive: enter it exactly as registered on your PACS. Changing this restarts the SCP.</p>
                                 </div>
@@ -566,7 +566,7 @@ const SettingsPage = () => {
                                                 onChange={(e) => setEditingNode((n) => ({ ...n, callingAe: e.target.value }))}
                                                 className="w-full rounded-md border border-slate-300 dark:border-slate-600 dark:bg-slate-900 px-3 py-2 text-sm shadow-sm"
                                                 maxLength={16}
-                                                placeholder="RCONNECT_SCU"
+                                                placeholder="WAILUKU_SCU"
                                             />
                                             <p className="mt-1 text-xs text-slate-400">The AE Title this app uses when connecting to this node. Must be registered on the remote PACS.</p>
                                         </div>

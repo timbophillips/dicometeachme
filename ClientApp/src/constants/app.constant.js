@@ -1,5 +1,5 @@
-export const APP_NAME = "RadiopaediaConnect";
-export const APP_KEY = "radiopaediaconnect";
+export const APP_NAME = "wailuku";
+export const APP_KEY = "wailuku";
 
 // Redirect Paths
 export const REDIRECT_URL_KEY = "redirect";

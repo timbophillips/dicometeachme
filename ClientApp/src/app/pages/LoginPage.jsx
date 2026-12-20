@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types';
-import PurpleImg from '../Purple.jpg';
+import WailukuMark from '../../assets/brand/wailuku-mark.svg';
 
 const LoginPage = ({ hasTopBanner }) => {
     const handleLogin = () => {
@@ -9,13 +9,8 @@ const LoginPage = ({ hasTopBanner }) => {
     return (
         <div className={`flex min-h-screen bg-white dark:bg-slate-900 ${hasTopBanner ? 'pt-12' : ''}`}>
             {/* Left Side - Hero Image */}
-            <div className="hidden lg:flex lg:w-1/2 relative bg-indigo-900">
-                <img
-                    src={PurpleImg}
-                    alt="Radiology Splash"
-                    className="absolute inset-0 w-full h-full object-cover opacity-80"
-                />
-                <div className="absolute inset-0 bg-gradient-to-r from-indigo-900/50 to-transparent"></div>
+            <div className="hidden lg:flex lg:w-1/2 items-center justify-center bg-gradient-to-br from-teal-900 via-teal-800 to-slate-900">
+                <img src={WailukuMark} alt="" className="w-48 h-48 drop-shadow-2xl" />
             </div>
 
             {/* Right Side - Login Form */}
@@ -23,10 +18,11 @@ const LoginPage = ({ hasTopBanner }) => {
                 <div className="w-full max-w-md space-y-8">
                     <div className="text-center lg:text-left">
                         <h1 className="text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-5xl mb-4">
-                            RadiopaediaConnect
+                            wailuku
                         </h1>
                         <p className="text-lg text-slate-600 dark:text-slate-300">
-                            Login using your Radiopaedia account in order to upload images.
+                            Turn PACS studies into teaching cases. Sign in with your Radiopaedia account to
+                            upload cases to Radiopaedia and export them for teaching.
                         </p>
                     </div>
 
@@ -37,9 +33,6 @@ const LoginPage = ({ hasTopBanner }) => {
                         >
                             Sign in with Radiopaedia
                         </button>
-                        <div className="mt-4 text-center">
-                            <span className="text-sm text-slate-500">Need help? <a href="#" className="text-indigo-600 hover:text-indigo-500">Contact Support</a></span>
-                        </div>
                     </div>
                 </div>
             </div>

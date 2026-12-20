@@ -55,8 +55,8 @@ namespace RadiopaediaConnect.Services
 
                 using var message = new MailMessage
                 {
-                    From = new MailAddress(settings.SmtpFromAddress, "RadiopaediaConnect"),
-                    Subject = $"[RadiopaediaConnect] {subject}",
+                    From = new MailAddress(settings.SmtpFromAddress, "wailuku"),
+                    Subject = $"[wailuku] {subject}",
                     Body = fullBody,
                     IsBodyHtml = false,
                 };

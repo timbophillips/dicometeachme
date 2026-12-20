@@ -27,7 +27,7 @@ namespace RadiopaediaConnect.Data
                 ? @"C:\data"
                 : "/data";
 
-            var envPath = Environment.GetEnvironmentVariable("RCONNECT_DATA_PATH");
+            var envPath = RadiopaediaConnect.Extensions.AppEnv.Get("DATA_PATH");
             if (!string.IsNullOrEmpty(envPath)) dataBase = envPath;
 
             return dataBase;

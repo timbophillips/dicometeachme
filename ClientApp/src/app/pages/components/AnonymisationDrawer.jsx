@@ -97,7 +97,7 @@ export const AnonymisationContent = () => {
             {/* Intro */}
             <div className="space-y-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
                 <p>
-                    When uploading as native DICOM, RadiopaediaConnect anonymises every file before it
+                    When uploading as native DICOM, wailuku anonymises every file before it
                     leaves this system. Our strategy is aligned with the open-source{' '}
                     <a href="https://github.com/radiopaedia/dicom-anonymiser" target="_blank" rel="noreferrer"
                         className="underline text-indigo-600 dark:text-indigo-400">

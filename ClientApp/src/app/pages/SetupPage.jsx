@@ -92,7 +92,7 @@ const SetupPage = () => {
                         </div>
                         <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Initial Setup</h1>
                         <p className="text-sm text-slate-500 dark:text-slate-400 mt-2">
-                            Welcome to RadiopaediaConnect. Create an admin password to protect the application settings.
+                            Welcome to wailuku. Create an admin password to protect the application settings.
                         </p>
                     </div>
 

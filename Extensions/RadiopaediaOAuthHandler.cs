@@ -138,7 +138,7 @@ namespace RadiopaediaConnect.Extensions
             {
                 var request = new HttpRequestMessage(HttpMethod.Get, Options.UserInformationEndpoint);
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokens.AccessToken);
-                request.Headers.UserAgent.ParseAdd("RadiopaediaConnect/1.0");
+                request.Headers.UserAgent.ParseAdd("wailuku/1.0 (fork of RadiopaediaConnect)");
 
                 Logger.LogInformation($"[OAuth] Fetching user info from: {Options.UserInformationEndpoint}");
 

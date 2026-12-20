@@ -12,12 +12,12 @@ namespace RadiopaediaConnect.Services.Dicom
         private readonly object _lock = new();
 
         private IDicomServer? _server;
-        private string _currentAeTitle = "RCONNECT_SCP";
+        private string _currentAeTitle = "WAILUKU";
 
         // DICOM standard port 104; overridable for local dev (port already taken) or
         // containers that prefer an unprivileged internal port behind a port mapping.
         private static int ScpPort =>
-            int.TryParse(Environment.GetEnvironmentVariable("RCONNECT_SCP_PORT"), out var p) && p > 0 ? p : 104;
+            int.TryParse(RadiopaediaConnect.Extensions.AppEnv.Get("SCP_PORT"), out var p) && p > 0 ? p : 104;
 
         public DicomScpManager(DicomRepository repository, ILogger<DicomScpManager> logger)
         {
@@ -89,7 +89,7 @@ namespace RadiopaediaConnect.Services.Dicom
     public class CStoreService : DicomService, IDicomServiceProvider, IDicomCStoreProvider, IDicomCEchoProvider
     {
         internal static DicomRepository? StaticRepository;
-        internal static string ConfiguredAeTitle = "RCONNECT_SCP";
+        internal static string ConfiguredAeTitle = "WAILUKU";
         internal static HashSet<string> AllowedCallingAeTitles = new(StringComparer.OrdinalIgnoreCase);
 
         public CStoreService(INetworkStream stream, Encoding fallbackEncoding, ILogger log, DicomServiceDependencies dependencies)

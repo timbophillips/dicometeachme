@@ -1,6 +1,6 @@
 # Security Model & Deployment Guidance
 
-RadiopaediaConnect is designed to run **inside a trusted clinical network** (hospital,
+wailuku is designed to run **inside a trusted clinical network** (hospital,
 clinic, imaging practice). Read this before distributing or installing it.
 
 ## What the built-in authentication does — and does not — protect
@@ -61,17 +61,17 @@ When running in Docker, publish the web port to loopback only and let the proxy 
 to it:
 
 ```bash
-docker run -p 127.0.0.1:8080:5000 -p 104:104 -v /data:/data radiopaedia-connect
+docker run -p 127.0.0.1:8080:5000 -p 104:104 -v /data:/data wailuku
 ```
 
 The DICOM listener port inside the container defaults to 104 and can be changed with the
-`RCONNECT_SCP_PORT` environment variable (e.g. to run on an unprivileged port and map
+`WAILUKU_SCP_PORT` environment variable (e.g. to run on an unprivileged port and map
 `-p 104:11104` externally).
 
 ### Example: Caddy with basic auth
 
 ```caddyfile
-rconnect.internal.example {
+wailuku.internal.example {
     basic_auth {
         # caddy hash-password
         clinician $2a$14$...hashed...
@@ -85,10 +85,10 @@ rconnect.internal.example {
 ```nginx
 server {
     listen 443 ssl;
-    server_name rconnect.internal.example;
+    server_name wailuku.internal.example;
 
-    auth_basic           "RadiopaediaConnect";
-    auth_basic_user_file /etc/nginx/rconnect.htpasswd;
+    auth_basic           "wailuku";
+    auth_basic_user_file /etc/nginx/wailuku.htpasswd;
 
     location / {
         proxy_pass http://127.0.0.1:8080;
@@ -119,5 +119,6 @@ This is a floor, not a substitute for the network controls above.
 
 ## Reporting
 
-If you find a security issue in RadiopaediaConnect, please report it privately to the
-maintainer rather than opening a public issue.
+If you find a security issue in wailuku, please report it privately through GitHub
+(Security → Report a vulnerability on this repository) rather than opening a public issue.
+Issues in the upstream RadiopaediaConnect code should also go to Radiopaedia.

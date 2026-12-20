@@ -10,7 +10,7 @@
 
     public class ScpSettings
     {
-        public string AeTitle { get; set; } = "RCONNECT_SCP";
+        public string AeTitle { get; set; } = "WAILUKU";
         public int Port { get; set; } = 104;
     }
 
@@ -20,6 +20,6 @@
         public string AeTitle { get; set; } = string.Empty;
         public string Host { get; set; } = string.Empty;
         public int Port { get; set; } = 104;
-        public string CallingAe { get; set; } = "RCONNECT_SCU";
+        public string CallingAe { get; set; } = "WAILUKU_SCU";
     }
 }

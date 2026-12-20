@@ -308,7 +308,7 @@ namespace RadiopaediaConnect.Controllers
             if (!await AuthorizeAdminAsync()) return Unauthorized(new { message = "Invalid admin password." });
 
             var localSettings = await _repository.GetLocalSettingsAsync();
-            var callingAe = request.CallingAe ?? localSettings.StorageScpAeTitle ?? "RCONNECT_SCP";
+            var callingAe = request.CallingAe ?? localSettings.StorageScpAeTitle ?? "WAILUKU";
 
             try
             {
@@ -440,7 +440,7 @@ namespace RadiopaediaConnect.Controllers
 
         public class SaveLocalSettingsRequest
         {
-            public string StorageScpAeTitle { get; set; } = "RCONNECT_SCP";
+            public string StorageScpAeTitle { get; set; } = "WAILUKU";
             public int MaxConcurrentDownloads { get; set; } = 5;
             public string? RadiopaediaClientId { get; set; }
             public string? RadiopaediaClientSecret { get; set; }
@@ -458,7 +458,7 @@ namespace RadiopaediaConnect.Controllers
             public string AeTitle { get; set; } = string.Empty;
             public string Host { get; set; } = string.Empty;
             public int Port { get; set; } = 104;
-            public string CallingAe { get; set; } = "RCONNECT_SCU";
+            public string CallingAe { get; set; } = "WAILUKU_SCU";
             public int SortOrder { get; set; }
         }
 

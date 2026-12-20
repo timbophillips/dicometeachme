@@ -275,7 +275,7 @@ namespace RadiopaediaConnect.Services.Dicom
             // ── Step 4: Flag the file as anonymised (DICOM PS3.15 Annex E) ───────────────
             anon.AddOrUpdate(DicomTag.PatientIdentityRemoved, "YES");
             anon.AddOrUpdate(DicomTag.DeidentificationMethod,
-                "Radiopaedia Connect - allowlist; UIDs replaced; PHI zeroed");
+                "wailuku - allowlist; UIDs replaced; PHI zeroed");
 
             // ── Step 5: Rebuild file meta from scratch (source meta can carry PHI) ────────
             var anonFile = new DicomFile(anon);                               // reads 00080018 here

@@ -39,7 +39,7 @@ namespace RadiopaediaConnect.Services.Dicom
                 return results;
             }
 
-            var callingAe = remoteNode.CallingAe ?? "RCONNECT_SCU";
+            var callingAe = remoteNode.CallingAe ?? "WAILUKU_SCU";
 
             var request = new DicomCFindRequest(DicomQueryRetrieveLevel.Study);
 
@@ -111,7 +111,7 @@ namespace RadiopaediaConnect.Services.Dicom
             var remoteNode = settings.RemoteNodes.FirstOrDefault(n => n.Name.Equals(nodeName, StringComparison.OrdinalIgnoreCase));
             if (remoteNode == null) return results;
 
-            var callingAe = remoteNode.CallingAe ?? "RCONNECT_SCU";
+            var callingAe = remoteNode.CallingAe ?? "WAILUKU_SCU";
             var request = new DicomCFindRequest(DicomQueryRetrieveLevel.Series);
 
             request.Dataset.AddOrUpdate(DicomTag.StudyInstanceUID, studyInstanceUid);
@@ -279,7 +279,7 @@ namespace RadiopaediaConnect.Services.Dicom
                 return false;
             }
 
-            var callingAe = remoteNode.CallingAe ?? "RCONNECT_SCU";
+            var callingAe = remoteNode.CallingAe ?? "WAILUKU_SCU";
             var destinationAe = settings.Scp.AeTitle;
 
             try

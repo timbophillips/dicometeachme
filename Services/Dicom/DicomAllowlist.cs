@@ -41,12 +41,12 @@ namespace RadiopaediaConnect.Services.Dicom
         }
 
         /// <summary>
-        /// Resolved path of the allowlist JSON. Overridable via <c>RCONNECT_ALLOWLIST_PATH</c>;
+        /// Resolved path of the allowlist JSON. Overridable via <c>WAILUKU_ALLOWLIST_PATH</c> (or <c>RCONNECT_ALLOWLIST_PATH</c>);
         /// otherwise <c>Config/dicom-allowlist.json</c> next to the running assembly (which, in
         /// the Docker image, is <c>/app/Config/dicom-allowlist.json</c>).
         /// </summary>
         public static string DefaultPath =>
-            Environment.GetEnvironmentVariable("RCONNECT_ALLOWLIST_PATH") is { Length: > 0 } overridePath
+            RadiopaediaConnect.Extensions.AppEnv.Get("ALLOWLIST_PATH") is { Length: > 0 } overridePath
                 ? overridePath
                 : Path.Combine(AppContext.BaseDirectory, "Config", "dicom-allowlist.json");
 

@@ -23,8 +23,8 @@ namespace RadiopaediaConnect.Controllers
         {
             if (!AuthorizeAdmin(_sessionService)) return Unauthorized(new { message = "Invalid admin session." });
 
-            var subject = request?.Subject ?? "RadiopaediaConnect Test";
-            var body = request?.Body ?? "This is a test notification from RadiopaediaConnect. If you received this, your SMTP configuration is working correctly.";
+            var subject = request?.Subject ?? "wailuku Test";
+            var body = request?.Body ?? "This is a test notification from wailuku. If you received this, your SMTP configuration is working correctly.";
 
             try
             {

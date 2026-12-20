@@ -81,7 +81,7 @@ namespace RadiopaediaConnect.Extensions
                         var tokens = context.TokenResponse;
                         var request = new HttpRequestMessage(HttpMethod.Get, context.Options.UserInformationEndpoint);
                         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokens.AccessToken);
-                        request.Headers.UserAgent.ParseAdd("RadiopaediaConnect/1.0");
+                        request.Headers.UserAgent.ParseAdd("wailuku/1.0 (fork of RadiopaediaConnect)");
 
                         var response = await context.Backchannel.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, context.HttpContext.RequestAborted);
                         response.EnsureSuccessStatusCode();

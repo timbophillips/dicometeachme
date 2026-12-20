@@ -7,7 +7,7 @@ EXPOSE 5000
 EXPOSE 104
 
 # Define the data path environment variable
-ENV RCONNECT_DATA_PATH="/data"
+ENV WAILUKU_DATA_PATH="/data"
 
 # [FIX] Force ASP.NET Core to listen on port 5000 (Default is 8080 in .NET 8+)
 ENV ASPNETCORE_HTTP_PORTS=5000

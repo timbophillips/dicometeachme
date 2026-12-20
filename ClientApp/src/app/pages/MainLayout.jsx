@@ -1,7 +1,7 @@
 import { Outlet, useNavigate } from 'react-router';
 import { Menu, Transition } from '@headlessui/react';
 import { Fragment, useState, useCallback } from 'react';
-import RadiopaediaLogo from '../../app/Radiopaedia-logo-only-transparent.png';
+import WailukuMark from '../../assets/brand/wailuku-mark.svg';
 import AdminPasswordModal from './AdminPasswordModal';
 
 const MainLayout = ({ children, user, onLogout, settingsStatus }) => {
@@ -88,8 +88,8 @@ const MainLayout = ({ children, user, onLogout, settingsStatus }) => {
 
             <header className="flex items-center justify-between h-16 px-4 bg-white dark:bg-slate-800 shadow-sm transition-colors duration-300">
                 <div className="flex items-center cursor-pointer" onClick={handleHome}>
-                    <img src={RadiopaediaLogo} alt="Radiopaedia Logo" className="h-8 w-auto mr-3" />
-                    <h1 className="text-xl font-bold">RadiopaediaConnect</h1>
+                    <img src={WailukuMark} alt="" className="h-8 w-8 mr-3" />
+                    <h1 className="text-xl font-bold">wailuku</h1>
                 </div>
                 <div className="flex items-center gap-2">
                     {/* Settings gear icon */}

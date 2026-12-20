@@ -30,7 +30,7 @@ namespace RadiopaediaConnect.Services.Dicom
         public void Start()
         {
             var port = _configuration.GetValue<int>("Dicom:Scp:Port", 104);
-            var aeTitle = _configuration.GetValue<string>("Dicom:Scp:AeTitle", "RCONNECT_SCP");
+            var aeTitle = _configuration.GetValue<string>("Dicom:Scp:AeTitle", "WAILUKU");
 
             Console.WriteLine($"[DICOM] Starting SCP '{aeTitle}' on Port {port}");
             Console.WriteLine($"[DICOM] Storage Root: {_repository.GetStorageRoot()}");

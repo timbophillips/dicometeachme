@@ -56,7 +56,7 @@ namespace RadiopaediaConnect.Services
                 MaxConcurrentDownloads = settings.MaxConcurrentDownloads,
                 Scp = new ScpSettings
                 {
-                    AeTitle = settings.StorageScpAeTitle ?? "RCONNECT_SCP",
+                    AeTitle = settings.StorageScpAeTitle ?? "WAILUKU",
                     Port = 104
                 },
                 RemoteNodes = nodes.Select(n => new RemoteNode

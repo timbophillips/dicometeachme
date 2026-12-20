@@ -24,7 +24,7 @@ namespace RadiopaediaConnect
             var builder = WebApplication.CreateBuilder(args);
 
             string dataFolder = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? @"C:\data" : "/data";
-            var envDataPath = Environment.GetEnvironmentVariable("RCONNECT_DATA_PATH");
+            var envDataPath = RadiopaediaConnect.Extensions.AppEnv.Get("DATA_PATH");
             if (!string.IsNullOrEmpty(envDataPath)) dataFolder = envDataPath;
             if (!Directory.Exists(dataFolder)) Directory.CreateDirectory(dataFolder);
 
@@ -123,7 +123,7 @@ namespace RadiopaediaConnect
                 // Load AE Title from settings DB (synchronous at startup)
                 var settingsRepo = app.Services.GetRequiredService<SettingsRepository>();
                 var localSettings = settingsRepo.GetLocalSettingsAsync().GetAwaiter().GetResult();
-                var aeTitle = localSettings.StorageScpAeTitle ?? "RCONNECT_SCP";
+                var aeTitle = localSettings.StorageScpAeTitle ?? "WAILUKU";
                 var remoteNodes = settingsRepo.GetRemoteNodesAsync().GetAwaiter().GetResult();
                 var allowedAeTitles = remoteNodes.Select(n => n.AeTitle).Where(ae => !string.IsNullOrWhiteSpace(ae));
 

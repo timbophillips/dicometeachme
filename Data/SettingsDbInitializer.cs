@@ -21,7 +21,7 @@ namespace RadiopaediaConnect.Data
 
                 CREATE TABLE IF NOT EXISTS LocalSettings (
                     Id INTEGER PRIMARY KEY CHECK (Id = 1),
-                    StorageScpAeTitle TEXT DEFAULT 'RCONNECT_SCP',
+                    StorageScpAeTitle TEXT DEFAULT 'WAILUKU',
                     MaxConcurrentDownloads INTEGER DEFAULT 5,
                     RadiopaediaClientId TEXT,
                     RadiopaediaClientSecret TEXT,
@@ -40,7 +40,7 @@ namespace RadiopaediaConnect.Data
                     AeTitle TEXT NOT NULL,
                     Host TEXT NOT NULL,
                     Port INTEGER DEFAULT 104,
-                    CallingAe TEXT DEFAULT 'RCONNECT_SCU',
+                    CallingAe TEXT DEFAULT 'WAILUKU_SCU',
                     SortOrder INTEGER DEFAULT 0
                 );
             ";
