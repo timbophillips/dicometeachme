@@ -109,6 +109,10 @@ namespace RadiopaediaConnect.Models
         [JsonPropertyName("crop")]
         public RedactionZoneDto? Crop { get; set; }
 
+        /// <summary>How frames are saved for a teaching export. Null means the defaults.</summary>
+        [JsonPropertyName("output")]
+        public OutputFormatDto? Output { get; set; }
+
         /// <summary>
         /// Set when the user split a source series into independent parts in the picker
         /// (e.g. the two planes of a biplane angio run, which the PACS stores under one

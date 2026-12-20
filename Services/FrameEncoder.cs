@@ -16,7 +16,13 @@ namespace RadiopaediaConnect.Services
     /// Physical pixel height divided by width. 1 for square pixels; anything else is corrected
     /// by stretching one side (never shrinking), so anatomy keeps its true proportions.
     /// </param>
-    public record FrameSource(bool IsGreyscale, double PixelAspect);
+    /// <param name="RowSpacingMm">Vertical size of one source pixel in mm, if the header says.</param>
+    /// <param name="ColumnSpacingMm">Horizontal size of one source pixel in mm, if the header says.</param>
+    public record FrameSource(bool IsGreyscale, double PixelAspect,
+        double? RowSpacingMm = null, double? ColumnSpacingMm = null);
+
+    /// <summary>A saved frame: where it went and its size after aspect correction and resizing.</summary>
+    public record EncodedFrame(string Path, int Width, int Height);
 
     /// <summary>A rendered frame (windowed, redacted, cropped) and what is known about its source.</summary>
     public sealed record RenderedFrame(Image<Bgra32> Image, FrameSource Source) : IDisposable
@@ -35,7 +41,17 @@ namespace RadiopaediaConnect.Services
         {
             var photometric = ds.GetSingleValueOrDefault(DicomTag.PhotometricInterpretation, string.Empty);
             bool grey = photometric.StartsWith("MONOCHROME", StringComparison.OrdinalIgnoreCase);
-            return new FrameSource(grey, ReadPixelAspect(ds));
+            double? row = null, col = null;
+            foreach (var tag in new[] { DicomTag.PixelSpacing, DicomTag.ImagerPixelSpacing })
+            {
+                if (ds.TryGetValues<double>(tag, out var v) && v != null && v.Length >= 2 && v[0] > 0 && v[1] > 0)
+                {
+                    row = v[0];
+                    col = v[1];
+                    break;
+                }
+            }
+            return new FrameSource(grey, ReadPixelAspect(ds), row, col);
         }
 
         /// <summary>
@@ -72,9 +88,9 @@ namespace RadiopaediaConnect.Services
 
         /// <summary>
         /// Saves a frame as pathWithoutExtension + the format's extension and returns the full
-        /// path. Order: fix pixel aspect, shrink to the long side, then encode.
+        /// path and size. Order: fix pixel aspect, shrink to the long side, then encode.
         /// </summary>
-        public static async Task<string> SaveAsync(RenderedFrame frame, string pathWithoutExtension, OutputFormatDto? options)
+        public static async Task<EncodedFrame> SaveAsync(RenderedFrame frame, string pathWithoutExtension, OutputFormatDto? options)
         {
             options ??= new OutputFormatDto();
             var image = frame.Image;
@@ -116,10 +132,11 @@ namespace RadiopaediaConnect.Services
                 await rgb.SaveAsync(path, Encoder(format, quality, greyscale: false));
             }
 
-            return path;
+            return new EncodedFrame(path, width, height);
         }
 
-        private static string Normalise(string? format) => (format ?? "jpeg").Trim().ToLowerInvariant() switch
+        /// <summary>"jpeg", "webp" or "png"; anything else means JPEG.</summary>
+        public static string Normalise(string? format) => (format ?? "jpeg").Trim().ToLowerInvariant() switch
         {
             "png" => "png",
             "webp" => "webp",

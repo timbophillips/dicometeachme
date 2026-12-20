@@ -74,6 +74,8 @@ const DashboardPage = ({ user, onLogout }) => {
     const [savedCaseId, setSavedCaseId] = useState(null);
     const [isSaving, setIsSaving] = useState(false);
     const [saveNotice, setSaveNotice] = useState(null);
+    const [isExporting, setIsExporting] = useState(false);
+    const [exportNotice, setExportNotice] = useState(null);
 
     // Global upload format for this case — 'dicom' (native, anonymised) or 'png' (pixel-only).
     // Individual series may still be forced to 'png' by constraints (redactions, multiframe culling).
@@ -222,6 +224,7 @@ const DashboardPage = ({ user, onLogout }) => {
                         redactions: se.redactions ?? [],
                         window: se.window ?? null,
                         crop: se.crop ?? null,
+                        output: se.output ?? null,
                         // kept so the case can be saved or submitted without reopening every study
                         seriesDescription: se.seriesdescription,
                         modality: se.modality,
@@ -640,6 +643,7 @@ const DashboardPage = ({ user, onLogout }) => {
             redactions: sData.redactions || [],
             window: sData.window ?? null,
             crop: sData.crop ?? null,
+            output: sData.output ?? null,
             uploadMethod: forcedPng ? 'png' : (forSubmit ? uploadMethod : 'dicom')
         };
     };
@@ -724,6 +728,52 @@ const DashboardPage = ({ user, onLogout }) => {
             patientDob: patientInfo?.dob || null,
             studies: studiesPayload
         };
+    };
+
+    /**
+     * Teaching export: renders the selected series to a folder on the server (frames plus
+     * case.json) instead of uploading. Uses the save payload, since export doesn't need the
+     * Radiopaedia-only fields, minus the patient's details, which the export never uses.
+     */
+    const handleExport = async () => {
+        if (submitInFlight.current) return;
+        const payload = buildSavePayload();
+        payload.studies = payload.studies.filter(s => s.series.length > 0);
+        if (payload.studies.length === 0) {
+            alert('Select at least one series to export.');
+            return;
+        }
+        delete payload.patientName;
+        delete payload.patientId;
+        delete payload.patientDob;
+        delete payload.savedCaseId;
+        if (!payload.title?.trim()) payload.title = 'Untitled case';
+
+        submitInFlight.current = true;
+        setIsExporting(true);
+        setExportNotice(null);
+        try {
+            const res = await fetch('/api/export/case', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const raw = await res.text();
+            let data = null;
+            try { data = JSON.parse(raw); } catch { /* plain-text error */ }
+            if (!res.ok) {
+                alert('Export failed: ' + (data?.message || raw || res.status));
+                return;
+            }
+            const mb = (data.bytes / (1024 * 1024)).toFixed(1);
+            setExportNotice(`Exported ${data.frames} frames from ${data.series} series (${mb} MB) to ${data.folder}`);
+        } catch (e) {
+            console.error(e);
+            alert('Network error during export.');
+        } finally {
+            submitInFlight.current = false;
+            setIsExporting(false);
+        }
     };
 
     const handleSaveCase = async () => {
@@ -1277,6 +1327,9 @@ const DashboardPage = ({ user, onLogout }) => {
                             </div>
                         )}
 
+                        {exportNotice && (
+                            <div className="text-right text-sm text-emerald-700 dark:text-emerald-400 break-all">{exportNotice}</div>
+                        )}
                         {saveNotice && (
                             <div className="text-right text-sm text-emerald-700 dark:text-emerald-400">{saveNotice}</div>
                         )}
@@ -1284,14 +1337,14 @@ const DashboardPage = ({ user, onLogout }) => {
                         <div className="flex justify-end gap-4 pt-4 pb-12">
                             <button
                                 onClick={handleDiscard}
-                                disabled={isSubmitting || isSaving}
+                                disabled={isSubmitting || isSaving || isExporting}
                                 className="px-6 py-4 bg-slate-200 text-slate-700 text-lg font-medium rounded shadow hover:bg-slate-300 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 Discard
                             </button>
                             <button
                                 onClick={handleSubmit}
-                                disabled={isSubmitting || isSaving || quotaBlocks}
+                                disabled={isSubmitting || isSaving || isExporting || quotaBlocks}
                                 className="px-8 py-4 bg-indigo-600 text-white text-lg font-bold rounded shadow-xl hover:bg-indigo-700 focus:ring-4 focus:ring-indigo-500/50 transition-all transform hover:-translate-y-0.5 disabled:bg-indigo-400 disabled:cursor-not-allowed disabled:shadow-none disabled:transform-none disabled:hover:translate-y-0"
                             >
                                 {isSubmitting ? (
@@ -1306,11 +1359,21 @@ const DashboardPage = ({ user, onLogout }) => {
                                     appendTarget ? 'Upload Additional Studies to Case' : 'Upload Anonymised Draft Case'
                                 )}
                             </button>
+                            {!appendTarget && (
+                                <button
+                                    onClick={handleExport}
+                                    disabled={isSubmitting || isSaving || isExporting}
+                                    className="px-6 py-4 bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-600 text-lg font-medium rounded shadow hover:bg-emerald-50 dark:hover:bg-slate-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                                    title="Save the selected series as a teaching case (frames + case.json) on this machine. Nothing is uploaded."
+                                >
+                                    {isExporting ? 'Exporting...' : 'Export for teaching'}
+                                </button>
+                            )}
                             {/* Adding imaging to a completed case is a different record, so it has nothing to save into. */}
                             {!appendTarget && (
                                 <button
                                     onClick={handleSaveCase}
-                                    disabled={isSubmitting || isSaving}
+                                    disabled={isSubmitting || isSaving || isExporting}
                                     className="px-6 py-4 bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-600 text-lg font-medium rounded shadow hover:bg-indigo-50 dark:hover:bg-slate-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                                     title="Keep this case as it is and finish it later from My Cases. Nothing is uploaded."
                                 >

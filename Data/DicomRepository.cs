@@ -123,6 +123,9 @@ namespace RadiopaediaConnect.Data
                         Crop = string.IsNullOrEmpty((string?)ser.CropJson)
                             ? null
                             : JsonSerializer.Deserialize<RedactionZoneDto>((string)ser.CropJson),
+                        Output = string.IsNullOrEmpty((string?)ser.OutputJson)
+                            ? null
+                            : JsonSerializer.Deserialize<OutputFormatDto>((string)ser.OutputJson),
                         IsUploaded = ser.UploadedAt != null
                     });
                 }
@@ -226,11 +229,11 @@ namespace RadiopaediaConnect.Data
                             INSERT INTO DraftCaseSeries (
                                 DraftCaseStudyId, SeriesInstanceUid, SeriesDescription, Modality,
                                 StartFrame, EndFrame, StepFrame, RedactionsJson, UploadMethod,
-                                SubSeriesKey, SubSeriesLabel, SopInstanceUidsJson, WindowJson, CropJson
+                                SubSeriesKey, SubSeriesLabel, SopInstanceUidsJson, WindowJson, CropJson, OutputJson
                             ) VALUES (
                                 @StudyId, @SeriesUid, @Desc, @Mod,
                                 @Start, @End, @Step, @Redactions, @UploadMethod,
-                                @SubKey, @SubLabel, @SopUids, @WindowJson, @CropJson
+                                @SubKey, @SubLabel, @SopUids, @WindowJson, @CropJson, @OutputJson
                             )";
 
                         await conn.ExecuteAsync(sqlSeries, new
@@ -250,7 +253,8 @@ namespace RadiopaediaConnect.Data
                                 ? JsonSerializer.Serialize(series.SopInstanceUids)
                                 : null,
                             WindowJson = series.Window != null ? JsonSerializer.Serialize(series.Window) : null,
-                            CropJson = series.Crop != null ? JsonSerializer.Serialize(series.Crop) : null
+                            CropJson = series.Crop != null ? JsonSerializer.Serialize(series.Crop) : null,
+                            OutputJson = series.Output != null ? JsonSerializer.Serialize(series.Output) : null
                         }, trans);
                     }
                 }
@@ -408,11 +412,11 @@ namespace RadiopaediaConnect.Data
                             INSERT INTO DraftCaseSeries (
                                 DraftCaseStudyId, SeriesInstanceUid, SeriesDescription, Modality,
                                 StartFrame, EndFrame, StepFrame, RedactionsJson, UploadMethod,
-                                SubSeriesKey, SubSeriesLabel, SopInstanceUidsJson, WindowJson, CropJson
+                                SubSeriesKey, SubSeriesLabel, SopInstanceUidsJson, WindowJson, CropJson, OutputJson
                             ) VALUES (
                                 @StudyId, @SeriesUid, @Desc, @Mod,
                                 @Start, @End, @Step, @Redactions, @UploadMethod,
-                                @SubKey, @SubLabel, @SopUids, @WindowJson, @CropJson
+                                @SubKey, @SubLabel, @SopUids, @WindowJson, @CropJson, @OutputJson
                             )",
                             new
                             {
@@ -431,7 +435,8 @@ namespace RadiopaediaConnect.Data
                                     ? JsonSerializer.Serialize(series.SopInstanceUids)
                                     : null,
                                 WindowJson = series.Window != null ? JsonSerializer.Serialize(series.Window) : null,
-                                CropJson = series.Crop != null ? JsonSerializer.Serialize(series.Crop) : null
+                                CropJson = series.Crop != null ? JsonSerializer.Serialize(series.Crop) : null,
+                                OutputJson = series.Output != null ? JsonSerializer.Serialize(series.Output) : null
                             }, trans);
                     }
                 }

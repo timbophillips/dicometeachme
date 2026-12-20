@@ -301,6 +301,7 @@ const SeriesPicker = ({ seriesList, selectedSeriesMap, onSeriesUpdate, loading }
                 redactions: existingRedactions,
                 window: savedState?.window ?? null,
                 crop: savedState?.crop ?? null,
+                output: savedState?.output ?? null,
                 // Only stamp uploadMethod:'png' when forced; omit otherwise so the
                 // global case-level setting in DashboardPage takes effect.
                 ...((wasForcedPng || !dicomAvailable) ? { uploadMethod: 'png' } : {})
@@ -331,6 +332,7 @@ const SeriesPicker = ({ seriesList, selectedSeriesMap, onSeriesUpdate, loading }
                         redactions: newRedactions,
                         window: savedState?.window ?? null,
                         crop: savedState?.crop ?? null,
+                        output: savedState?.output ?? null,
                         uploadMethod: 'png' // redactions always force PNG
                     },
                     'select'
@@ -366,6 +368,7 @@ const SeriesPicker = ({ seriesList, selectedSeriesMap, onSeriesUpdate, loading }
                         redactions: savedState?.redactions ?? [],
                         window: savedState?.window ?? null,
                         crop: newCrop,
+                        output: savedState?.output ?? null,
                         ...((newCrop || hasRedactionsSaved) ? { uploadMethod: 'png' } : {})
                     },
                     'select'
@@ -404,6 +407,7 @@ const SeriesPicker = ({ seriesList, selectedSeriesMap, onSeriesUpdate, loading }
                 ...currentConfig(),
                 redactions: savedState?.redactions ?? [],
                 crop: savedState?.crop ?? null,
+                output: savedState?.output ?? null,
                 window: win,
                 // Keep a PNG flag forced by something else (redactions, crop); a window alone doesn't
                 ...(savedState?.uploadMethod === 'png' ? { uploadMethod: 'png' } : {})
@@ -603,6 +607,14 @@ const SeriesPicker = ({ seriesList, selectedSeriesMap, onSeriesUpdate, loading }
         : 0;
     const isLocked = previewJob.status === 'loading';
     const isAlreadySelected = activeSeries && !!selectedSeriesMap[activeKey];
+    const exportFormat = selectedSeriesMap[activeKey]?.output?.format ?? 'jpeg';
+
+    /** Teaching-export format for this series. Radiopaedia uploads are unaffected. */
+    const handleExportFormatChange = (format) => {
+        const savedState = selectedSeriesMap[activeKey];
+        if (!savedState) return;
+        onSeriesUpdate(activeKey, { ...savedState, output: { ...(savedState.output ?? {}), format } }, 'select');
+    };
     const isSingleImage = effectiveFrameCount <= 1;
 
     // ── Upload method enforcement ────────────────────────────────────────────────────────
@@ -932,6 +944,25 @@ const SeriesPicker = ({ seriesList, selectedSeriesMap, onSeriesUpdate, loading }
                                             Header window
                                         </button>
                                     )}
+                                </div>
+                            )}
+
+                            {/* Teaching-export format (only once the series is selected) */}
+                            {previewJob.status === 'ready' && isAlreadySelected && (
+                                <div
+                                    className="absolute bottom-2 left-2 z-20 flex items-center gap-1.5 bg-black/60 text-white text-xs px-2 py-1 rounded"
+                                    title="How this series' frames are saved by Export for teaching. Radiopaedia uploads are not affected."
+                                >
+                                    <span>Teaching export:</span>
+                                    <select
+                                        value={exportFormat}
+                                        onChange={(e) => handleExportFormatChange(e.target.value)}
+                                        className="bg-slate-800 text-white text-xs rounded border border-slate-600 px-1 py-0.5"
+                                    >
+                                        <option value="jpeg">JPEG</option>
+                                        <option value="webp">WebP</option>
+                                        <option value="png">PNG (fine detail)</option>
+                                    </select>
                                 </div>
                             )}
 

@@ -11,7 +11,7 @@ using System.IO.Compression;
 
 namespace RadiopaediaConnect.Services
 {
-    public class CaseProcessorService
+    public partial class CaseProcessorService
     {
         private readonly DicomScu _dicomScu;
         private readonly DicomRepository _repository;
@@ -297,6 +297,7 @@ namespace RadiopaediaConnect.Services
                     Redactions = series.Redactions,
                     Window = series.Window,
                     Crop = series.Crop,
+                    Output = series.Output,
                     UploadMethod = series.UploadMethod,
                     RowId = series.RowId,
                     IsUploaded = series.IsUploaded
