@@ -7,7 +7,9 @@ using RadiopaediaConnect.Models;
 namespace RadiopaediaConnect.Services
 {
     /// <summary>What an export produced, for the caller to report back.</summary>
-    public record CaseExportResult(string Folder, int Studies, int Series, int Frames, long Bytes);
+    /// <param name="Folder">The unpacked case folder.</param>
+    /// <param name="ZipPath">The same case as one zip bundle, next to the folder.</param>
+    public record CaseExportResult(string Folder, string ZipPath, int Studies, int Series, int Frames, long Bytes);
 
     /// <summary>
     /// Teaching export: writes the selected series to a folder of frames plus a case.json, for
@@ -22,6 +24,7 @@ namespace RadiopaediaConnect.Services
     public partial class CaseProcessorService
     {
         public const int ExportSchemaVersion = 1;
+        public const int TeachingSchemaVersion = 1;
 
         private static readonly JsonSerializerOptions ExportJson = new()
         {
@@ -114,6 +117,13 @@ namespace RadiopaediaConnect.Services
                 await File.WriteAllTextAsync(
                     Path.Combine(workDir, "case.json"), JsonSerializer.Serialize(manifest, ExportJson), ct);
 
+                // Empty teaching file, so every bundle has the same shape. The teaching
+                // editor fills it in (reveal steps, quizzes, annotations, zoom presets).
+                await File.WriteAllTextAsync(
+                    Path.Combine(workDir, "teaching.json"),
+                    JsonSerializer.Serialize(new { schemaVersion = TeachingSchemaVersion, parts = Array.Empty<object>() }, ExportJson),
+                    ct);
+
                 Directory.Move(workDir, finalDir);
             }
             catch
@@ -126,11 +136,17 @@ namespace RadiopaediaConnect.Services
                 throw;
             }
 
-            long bytes = new DirectoryInfo(finalDir).EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length);
+            // The portable bundle: the same files in one zip. Frames are already compressed,
+            // so they're stored rather than deflated again.
+            string zipPath = finalDir + ".zip";
+            System.IO.Compression.ZipFile.CreateFromDirectory(
+                finalDir, zipPath, System.IO.Compression.CompressionLevel.NoCompression, includeBaseDirectory: false);
+
+            long bytes = new FileInfo(zipPath).Length;
             _logger.LogInformation("[EXPORT] Done: {Studies} study(ies), {Series} series, {Frames} frame(s), {KB} KB in {Folder}",
                 manifest.Studies.Count, seriesCount, frameCount, bytes / 1024, finalDir);
 
-            return new CaseExportResult(finalDir, manifest.Studies.Count, seriesCount, frameCount, bytes);
+            return new CaseExportResult(finalDir, zipPath, manifest.Studies.Count, seriesCount, frameCount, bytes);
         }
 
         private async Task<ExportSeries?> ExportSeriesAsync(

@@ -41,6 +41,8 @@ namespace RadiopaediaConnect.Controllers
                 return Ok(new
                 {
                     folder = result.Folder,
+                    zip = result.ZipPath,
+                    download = $"/api/export/download/{Uri.EscapeDataString(Path.GetFileName(result.ZipPath))}",
                     studies = result.Studies,
                     series = result.Series,
                     frames = result.Frames,
@@ -57,6 +59,27 @@ namespace RadiopaediaConnect.Controllers
                 _logger.LogError(ex, "[EXPORT] Export failed for {Username}.", username);
                 return StatusCode(500, new { message = "Export failed: " + ex.Message });
             }
+        }
+
+        /// <summary>
+        /// Downloads an exported bundle, so it lands on the computer you're working from.
+        /// Only a bare file name from the export folder is accepted, never a path.
+        /// </summary>
+        [HttpGet("download/{name}")]
+        public IActionResult Download(string name)
+        {
+            var username = User.FindFirst("urn:radiopaedia:username")?.Value;
+            if (string.IsNullOrEmpty(username))
+                return Unauthorized("User session invalid. Please log in again.");
+
+            if (string.IsNullOrWhiteSpace(name) || name != Path.GetFileName(name) || name.StartsWith('.')
+                || !name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                return BadRequest(new { message = "Invalid file name." });
+
+            string path = Path.Combine(_processor.GetExportRoot(), name);
+            if (!System.IO.File.Exists(path)) return NotFound(new { message = "No such export." });
+
+            return PhysicalFile(path, "application/zip", name);
         }
     }
 }

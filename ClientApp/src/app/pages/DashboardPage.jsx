@@ -766,7 +766,10 @@ const DashboardPage = ({ user, onLogout }) => {
                 return;
             }
             const mb = (data.bytes / (1024 * 1024)).toFixed(1);
-            setExportNotice(`Exported ${data.frames} frames from ${data.series} series (${mb} MB) to ${data.folder}`);
+            setExportNotice({
+                text: `Exported ${data.frames} frames from ${data.series} series (${mb} MB) to ${data.zip}`,
+                download: data.download
+            });
         } catch (e) {
             console.error(e);
             alert('Network error during export.');
@@ -1328,7 +1331,12 @@ const DashboardPage = ({ user, onLogout }) => {
                         )}
 
                         {exportNotice && (
-                            <div className="text-right text-sm text-emerald-700 dark:text-emerald-400 break-all">{exportNotice}</div>
+                            <div className="text-right text-sm text-emerald-700 dark:text-emerald-400 break-all">
+                                {exportNotice.text}{' '}
+                                <a href={exportNotice.download} className="underline font-semibold" download>
+                                    Download the zip
+                                </a>
+                            </div>
                         )}
                         {saveNotice && (
                             <div className="text-right text-sm text-emerald-700 dark:text-emerald-400">{saveNotice}</div>
