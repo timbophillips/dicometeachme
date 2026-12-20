@@ -348,8 +348,8 @@ const SeriesPicker = ({ seriesList, selectedSeriesMap, onSeriesUpdate, loading }
     };
 
     /**
-     * Saves the window on screen for this series (selecting it if needed). Frames are then
-     * rendered with it, so the series goes up as images: native DICOM would ignore it.
+     * Saves the window on screen for this series (selecting it if needed). PNG uploads are
+     * rendered with it; native DICOM uploads carry it in the files' window tags.
      */
     const handleWindowSave = () => {
         if (!activeSeries || !viewerRef.current) return;
@@ -363,7 +363,8 @@ const SeriesPicker = ({ seriesList, selectedSeriesMap, onSeriesUpdate, loading }
                 ...currentConfig(),
                 redactions: savedState?.redactions ?? [],
                 window: win,
-                uploadMethod: 'png'
+                // Keep a PNG flag forced by something else (redactions); a window alone doesn't
+                ...(savedState?.uploadMethod === 'png' ? { uploadMethod: 'png' } : {})
             },
             'select'
         );
@@ -575,7 +576,6 @@ const SeriesPicker = ({ seriesList, selectedSeriesMap, onSeriesUpdate, loading }
     // them into one instance per frame, so any frame window can be sent as DICOM.
     const dicomUnavailableReason =
         hasCommittedRedactions ? 'Redactions applied — raw DICOM would bypass pixel-level PHI removal' :
-        savedWindow ? 'Window saved — frames are rendered with it, which raw DICOM cannot carry' :
         null;
 
     const dicomAvailable = !dicomUnavailableReason;
@@ -864,14 +864,14 @@ const SeriesPicker = ({ seriesList, selectedSeriesMap, onSeriesUpdate, loading }
                                         </select>
                                     )}
                                     {sameWindow(savedWindow, liveWindow) ? (
-                                        <span className="px-1.5 py-0.5 rounded bg-emerald-600/80 font-semibold" title="Frames will be rendered with this window">
+                                        <span className="px-1.5 py-0.5 rounded bg-emerald-600/80 font-semibold" title="This series will be uploaded with this window">
                                             ✓ Window saved
                                         </span>
                                     ) : (
                                         <button
                                             onClick={handleWindowSave}
                                             className="px-1.5 py-0.5 rounded bg-indigo-600 hover:bg-indigo-700 font-semibold"
-                                            title="Render this series' frames with the window on screen (uploads as images, not DICOM)"
+                                            title="Upload this series with the window on screen as its default window"
                                         >
                                             {savedWindow ? 'Update window' : 'Use this window'}
                                         </button>

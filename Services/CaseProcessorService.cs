@@ -426,6 +426,15 @@ namespace RadiopaediaConnect.Services
                         $"but {stagedCount} were staged. Refusing to upload a partial series; check the " +
                         $"[Anon] Skipped warnings above.");
 
+                // Make the window chosen in the viewer the files' default window
+                if (series.Window != null)
+                {
+                    await DicomWindowWriter.ApplyAsync(anonPaths, series.Window);
+                    _logger.LogInformation(
+                        "[PIPELINE] Series {SeriesUid}: set window W {Width} L {Center} in the DICOM headers",
+                        series.LogName, series.Window.Width, series.Window.Center);
+                }
+
                 _logger.LogInformation("[PIPELINE] Uploading {Count} anonymised DICOM file(s) for Series {SeriesUid}",
                     anonPaths.Count, series.LogName);
                 await _apiClient.UploadDicomSeriesAsync(rCaseId, rStudyId, anonPaths, username);

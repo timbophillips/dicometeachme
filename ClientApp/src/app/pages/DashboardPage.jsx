@@ -1186,7 +1186,6 @@ const DashboardPage = ({ user, onLogout }) => {
                                                 </p>
                                                 <ul className="text-xs text-slate-500 dark:text-slate-400 list-disc list-inside space-y-0.5 ml-1">
                                                     <li>Series with image redactions (pixel manipulation requires PNG conversion)</li>
-                                                    <li>Series with a saved window (frames are rendered with it)</li>
                                                     <li>Cine runs stored as a video stream (MPEG / H.264), where individual frames cannot be separated out</li>
                                                 </ul>
                                                 <p className="text-xs text-slate-500 dark:text-slate-400">

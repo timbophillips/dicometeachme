@@ -95,8 +95,9 @@ namespace RadiopaediaConnect.Models
         public List<RedactionZoneDto> Redactions { get; set; } = new();
 
         /// <summary>
-        /// Window/level chosen in the viewer, applied when frames are rendered.
-        /// Null means the window in the DICOM header (the upstream behaviour).
+        /// Window/level chosen in the viewer. PNG uploads are rendered with it; native DICOM
+        /// uploads carry it as the files' WindowCenter/WindowWidth. Null means the window
+        /// already in the DICOM header.
         /// </summary>
         [JsonPropertyName("window")]
         public WindowSettingsDto? Window { get; set; }
@@ -161,11 +162,12 @@ namespace RadiopaediaConnect.Models
 
         /// <summary>
         /// Returns true when native DICOM upload is eligible.
-        /// Redactions and a chosen window always force PNG (native DICOM would ignore both). Whether a multiframe run can be split into one
+        /// Redactions always force PNG. A chosen window does not: native DICOM carries it in
+        /// the WindowCenter/WindowWidth tags of the anonymised files. Whether a multiframe run can be split into one
         /// instance per frame is decided in the pipeline, once the files are on disk.
         /// </summary>
         [System.Text.Json.Serialization.JsonIgnore]
-        public bool RequestsDicom => UploadMethod == "dicom" && !Redactions.Any() && Window == null;
+        public bool RequestsDicom => UploadMethod == "dicom" && !Redactions.Any();
 
         /// <summary>DraftCaseSeries row ID (populated from the DB, never from the client).</summary>
         [JsonIgnore]
