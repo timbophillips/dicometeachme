@@ -95,6 +95,13 @@ namespace RadiopaediaConnect.Models
         public List<RedactionZoneDto> Redactions { get; set; } = new();
 
         /// <summary>
+        /// Window/level chosen in the viewer, applied when frames are rendered.
+        /// Null means the window in the DICOM header (the upstream behaviour).
+        /// </summary>
+        [JsonPropertyName("window")]
+        public WindowSettingsDto? Window { get; set; }
+
+        /// <summary>
         /// Set when the user split a source series into independent parts in the picker
         /// (e.g. the two planes of a biplane angio run, which the PACS stores under one
         /// SeriesInstanceUID). Null means "the whole series" — the default for everything else.
@@ -154,11 +161,11 @@ namespace RadiopaediaConnect.Models
 
         /// <summary>
         /// Returns true when native DICOM upload is eligible.
-        /// Redactions always force PNG. Whether a multiframe run can be split into one
+        /// Redactions and a chosen window always force PNG (native DICOM would ignore both). Whether a multiframe run can be split into one
         /// instance per frame is decided in the pipeline, once the files are on disk.
         /// </summary>
         [System.Text.Json.Serialization.JsonIgnore]
-        public bool RequestsDicom => UploadMethod == "dicom" && !Redactions.Any();
+        public bool RequestsDicom => UploadMethod == "dicom" && !Redactions.Any() && Window == null;
 
         /// <summary>DraftCaseSeries row ID (populated from the DB, never from the client).</summary>
         [JsonIgnore]
@@ -179,6 +186,18 @@ namespace RadiopaediaConnect.Models
         public double W { get; set; }
         [JsonPropertyName("h")]
         public double H { get; set; }
+    }
+
+    /// <summary>
+    /// A display window in the units of the rescaled pixel data (e.g. Hounsfield units for CT),
+    /// the same units as DICOM WindowCenter/WindowWidth and Cornerstone's viewport.voi.
+    /// </summary>
+    public class WindowSettingsDto
+    {
+        [JsonPropertyName("center")]
+        public double Center { get; set; }
+        [JsonPropertyName("width")]
+        public double Width { get; set; }
     }
 
     public class DraftCase

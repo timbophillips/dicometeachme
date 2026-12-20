@@ -295,6 +295,7 @@ namespace RadiopaediaConnect.Services
                     End = window.Value.End,
                     Step = window.Value.Step,
                     Redactions = series.Redactions,
+                    Window = series.Window,
                     UploadMethod = series.UploadMethod,
                     RowId = series.RowId,
                     IsUploaded = series.IsUploaded
@@ -479,7 +480,7 @@ namespace RadiopaediaConnect.Services
                 await ProcessDicomFrameWithImageSharpAsync(
                     frame.FilePath, frame.FrameIndex,
                     Path.Combine(outputPath, pngName),
-                    series.Redactions);
+                    series.Redactions, series.Window);
             }
 
             _logger.LogInformation("[PIPELINE] Series {SeriesUid}: rendered {Count} PNG frame(s)",
@@ -559,7 +560,7 @@ namespace RadiopaediaConnect.Services
                 await ProcessDicomFrameWithImageSharpAsync(
                     frame.FilePath, frame.FrameIndex,
                     Path.Combine(outputPath, pngName),
-                    seriesDto.Redactions);
+                    seriesDto.Redactions, seriesDto.Window);
             }
 
             _logger.LogInformation("[PIPELINE] Series {SeriesUid}: rendered {Count} PNG frame(s)",
@@ -569,10 +570,19 @@ namespace RadiopaediaConnect.Services
         }
 
         private async Task ProcessDicomFrameWithImageSharpAsync(
-            string dicomFile, int frameIndex, string outputPath, List<RedactionZoneDto> redactions)
+            string dicomFile, int frameIndex, string outputPath, List<RedactionZoneDto> redactions,
+            WindowSettingsDto? window = null)
         {
             var file = await DicomFile.OpenAsync(dicomFile);
             var dicomImage = new DicomImage(file.Dataset);
+
+            // Apply the window chosen in the viewer; without one fo-dicom uses the header's.
+            // Width must be positive; colour images have no window and ignore it.
+            if (window != null && window.Width >= 1)
+            {
+                dicomImage.WindowCenter = window.Center;
+                dicomImage.WindowWidth = window.Width;
+            }
             using (var image = dicomImage.RenderImage(frameIndex).AsSharpImage())
             {
                 image.ProcessPixelRows(accessor =>

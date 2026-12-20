@@ -127,6 +127,10 @@ namespace RadiopaediaConnect.Data
             EnsureColumnExists(conn, "DraftCaseSeries", "SubSeriesLabel", "TEXT");
             EnsureColumnExists(conn, "DraftCaseSeries", "SopInstanceUidsJson", "TEXT");
 
+            // Per-series window/level chosen in the viewer (JSON {center,width});
+            // NULL means the DICOM header's own window.
+            EnsureColumnExists(conn, "DraftCaseSeries", "WindowJson", "TEXT");
+
             // Case-level upload format for a case saved to finish later (Status 'Saved'). Each
             // series row only records whether it was forced to PNG, so without this the user's
             // own DICOM/PNG choice would be lost on resume. NULL on every submitted case.

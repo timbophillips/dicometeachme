@@ -28,7 +28,9 @@ const DicomViewer = forwardRef(({
     sliceRange = null,
     redactions: propRedactions = [],
     onSelectionChange,   // Called with (hasSelection: bool) when selectedId changes
-    onRedactionsChange   // Called with (hasRedactions: bool) when the redactions list changes
+    onRedactionsChange,  // Called with (hasRedactions: bool) when the redactions list changes
+    initialWindow = null, // { center, width } to show on load; null = the DICOM header's window
+    onWindowChange       // Called with { center, width } whenever the displayed window changes
 }, ref) => {
     const elementRef = useRef(null);
     const [isLoading, setIsLoading] = useState(true);
@@ -76,6 +78,39 @@ const DicomViewer = forwardRef(({
 
     useEffect(() => { rangeRef.current = sliceRange; }, [sliceRange]);
 
+    // Read at load time only: the window is applied once, when the stack is first displayed
+    const initialWindowRef = useRef(initialWindow);
+    useEffect(() => { initialWindowRef.current = initialWindow; }, [initialWindow]);
+    const onWindowChangeRef = useRef(onWindowChange);
+    useEffect(() => { onWindowChangeRef.current = onWindowChange; }, [onWindowChange]);
+    const lastReportedWindow = useRef(null);
+
+    const readWindow = () => {
+        const element = elementRef.current;
+        if (!element) return null;
+        try {
+            const voi = cornerstone.getViewport(element)?.voi;
+            if (!voi || !Number.isFinite(voi.windowCenter) || !Number.isFinite(voi.windowWidth)) return null;
+            return { center: Math.round(voi.windowCenter), width: Math.max(1, Math.round(voi.windowWidth)) };
+        } catch {
+            return null;
+        }
+    };
+
+    const applyWindow = (win) => {
+        const element = elementRef.current;
+        if (!element || !win) return;
+        try {
+            const viewport = cornerstone.getViewport(element);
+            if (!viewport) return;
+            viewport.voi.windowCenter = win.center;
+            viewport.voi.windowWidth = Math.max(1, win.width);
+            cornerstone.setViewport(element, viewport);
+        } catch (e) {
+            console.warn("Could not apply window:", e);
+        }
+    };
+
     useImperativeHandle(ref, () => ({
         getRedactionData: () => {
             // Return clean data (x, y, w, h) without internal IDs
@@ -93,6 +128,22 @@ const DicomViewer = forwardRef(({
         },
         resize: () => {
             if (elementRef.current) cornerstone.resize(elementRef.current);
+        },
+        // Window/level currently on screen, in rescaled units (HU for CT)
+        getWindow: () => readWindow(),
+        setWindow: (win) => applyWindow(win),
+        // Back to the window in the DICOM header of the image on screen
+        resetWindow: () => {
+            const element = elementRef.current;
+            if (!element) return;
+            try {
+                const image = cornerstone.getImage(element);
+                if (!image) return;
+                const voi = cornerstone.getDefaultViewportForImage(element, image).voi;
+                applyWindow({ center: voi.windowCenter, width: voi.windowWidth });
+            } catch (e) {
+                console.warn("Could not reset window:", e);
+            }
         }
     }));
 
@@ -168,6 +219,9 @@ const DicomViewer = forwardRef(({
                     // force resize to fix blank canvas on first render
                     cornerstone.resize(element);
 
+                    // Restore a window saved for this series
+                    if (initialWindowRef.current) applyWindow(initialWindowRef.current);
+
                     cornerstoneTools.clearToolState(element, 'stack');
                     cornerstoneTools.addStackStateManager(element, ['stack']);
                     cornerstoneTools.addToolState(element, 'stack', stack);
@@ -211,12 +265,24 @@ const DicomViewer = forwardRef(({
             }
         };
 
+        // Report window changes (W/L drag, presets, reset) — only when the value moves,
+        // since this event fires on every render
+        const onImageRendered = () => {
+            const win = readWindow();
+            const last = lastReportedWindow.current;
+            if (!win || (last && last.center === win.center && last.width === win.width)) return;
+            lastReportedWindow.current = win;
+            if (onWindowChangeRef.current) onWindowChangeRef.current(win);
+        };
+
         element.addEventListener('cornerstonenewimage', onNewImage);
         element.addEventListener('cornerstonestackscroll', onStackScroll);
+        element.addEventListener('cornerstoneimagerendered', onImageRendered);
 
         return () => {
             element.removeEventListener('cornerstonenewimage', onNewImage);
             element.removeEventListener('cornerstonestackscroll', onStackScroll);
+            element.removeEventListener('cornerstoneimagerendered', onImageRendered);
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [imageIds]);
