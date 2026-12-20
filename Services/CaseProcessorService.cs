@@ -212,6 +212,8 @@ namespace RadiopaediaConnect.Services
 
             if (existing == null || !existing.IsRetrieved)
             {
+                if (remoteNodeName == UploadService.SourceName)
+                    throw new Exception("The uploaded files for this series have been deleted (they are kept for 24 hours after last use). Upload them again.");
                 await _dicomScu.TriggerCMoveAsync(studyUid, seriesUid, remoteNodeName);
                 int attempts = 0;
                 while (!Directory.Exists(dicomPath) || !Directory.EnumerateFiles(dicomPath, "*.dcm").Any())

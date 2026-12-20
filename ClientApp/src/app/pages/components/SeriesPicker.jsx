@@ -176,6 +176,9 @@ const SeriesPicker = ({ seriesList, selectedSeriesMap, onSeriesUpdate, loading }
                             // Auto-update slice config if frame count differs from instanceCount
                             autoUpdateFrameCount(data.metadata, activeSeries, savedState);
                         }
+                    } else if (result.status === 'Failed') {
+                        // e.g. uploaded files that have expired: there is nothing to retrieve
+                        setPreviewJob({ status: 'error', jobId: null, error: result.message });
                     } else {
                         setPreviewJob({ status: 'loading', serverStatus: result.status, jobId: result.jobId, error: null });
                     }

@@ -986,7 +986,7 @@ const DashboardPage = ({ user, onLogout }) => {
 
                 {viewMode === 'search' ? (
                     <div>
-                        <h1 className="text-2xl font-bold text-slate-900 dark:text-white mb-6">PACS Search</h1>
+                        <h1 className="text-2xl font-bold text-slate-900 dark:text-white mb-6">Find studies</h1>
                         <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 items-start">
                             <div className="xl:sticky xl:top-6">
                                 <PacsSearchForm onSearch={handleSearch} loading={isSearching} />

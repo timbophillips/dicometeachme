@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import UploadPanel, { UPLOADS_SOURCE } from './UploadPanel';
 
 const PacsSearchForm = ({ onSearch, loading }) => {
     const [nodes, setNodes] = useState([]);
@@ -63,10 +64,16 @@ const PacsSearchForm = ({ onSearch, loading }) => {
         fetchNodes();
     }, []);
 
+    const isUploads = formData.remoteNodeName === UPLOADS_SOURCE;
+
+    const listUploads = () => onSearch({ patientName: '', patientId: '', accessionNumber: '', remoteNodeName: UPLOADS_SOURCE });
+
     const handleChange = (e) => {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: value }));
         if (error) setError(''); // Clear error on type
+        // Picking the uploads source lists what has already been uploaded
+        if (name === 'remoteNodeName' && value === UPLOADS_SOURCE) listUploads();
     };
 
     const handleSubmit = (e) => {
@@ -91,7 +98,7 @@ const PacsSearchForm = ({ onSearch, loading }) => {
                 <svg className="w-5 h-5 mr-2 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
-                PACS Query
+                Find studies
             </h2>
 
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -105,7 +112,7 @@ const PacsSearchForm = ({ onSearch, loading }) => {
                 {/* PACS Node Selector */}
                 <div>
                     <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                        Source PACS
+                        Source
                     </label>
                     <select
                         name="remoteNodeName"
@@ -121,6 +128,9 @@ const PacsSearchForm = ({ onSearch, loading }) => {
                     </select>
                 </div>
 
+                {isUploads ? (
+                    <UploadPanel onUploaded={listUploads} onList={listUploads} loading={loading} />
+                ) : (<>
                 {/* Patient ID */}
                 <div>
                     <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
@@ -179,6 +189,7 @@ const PacsSearchForm = ({ onSearch, loading }) => {
                         {loading ? 'Searching PACS...' : 'Search Studies'}
                     </button>
                 </div>
+                </>)}
             </form>
         </div>
     );

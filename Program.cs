@@ -94,6 +94,7 @@ namespace RadiopaediaConnect
                     sp.GetRequiredService<ILogger<RadiopaediaConnect.Services.Dicom.DicomAllowlist>>()));
             builder.Services.AddTransient<RadiopaediaConnect.Services.Dicom.DicomAnonymizer>();
             builder.Services.AddScoped<CaseProcessorService>();
+            builder.Services.AddSingleton<UploadService>();
             builder.Services.AddHostedService<DicomQueueWorker>();
             builder.Services.AddHttpClient<RadiopaediaApiClient>();
             // Singleton so the short-lived case listing cache is shared by the controllers

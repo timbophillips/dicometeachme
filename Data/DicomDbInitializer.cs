@@ -46,6 +46,23 @@ namespace RadiopaediaConnect.Data
                 CREATE INDEX IF NOT EXISTS IX_DicomJobs_Status_Priority ON DicomJobs(Status, Priority);
                 CREATE INDEX IF NOT EXISTS IX_DicomSeries_StudyUid ON DicomSeries(StudyInstanceUid);
                 CREATE INDEX IF NOT EXISTS IX_DicomSeries_IsRetrieved ON DicomSeries(IsRetrieved);
+
+                -- Studies that came from files uploaded in the browser rather than from a PACS.
+                -- Their series live in DicomSeries like retrieved ones, and expire the same way.
+                CREATE TABLE IF NOT EXISTS UploadedStudies (
+                    StudyInstanceUid TEXT PRIMARY KEY,
+                    UploadedBy TEXT NOT NULL,
+                    UploadedAt TEXT NOT NULL,
+                    PatientName TEXT,
+                    PatientId TEXT,
+                    PatientSex TEXT,
+                    PatientAge TEXT,
+                    PatientBirthDate TEXT,
+                    StudyDate TEXT,
+                    StudyDescription TEXT,
+                    Modality TEXT,
+                    AccessionNumber TEXT
+                );
             ";
 
             conn.Execute(createTablesSql);

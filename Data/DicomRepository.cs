@@ -935,6 +935,53 @@ namespace RadiopaediaConnect.Data
             await conn.ExecuteAsync("DELETE FROM DicomSeries WHERE SeriesInstanceUid = @Uid", new { Uid = seriesUid });
         }
 
+        /// <summary>Restarts a series' retention clock, so series in use are not deleted.</summary>
+        public async Task TouchSeriesAsync(string seriesUid)
+        {
+            using var conn = GetConnection();
+            await conn.ExecuteAsync("UPDATE DicomSeries SET LastAccessedAt = @Now WHERE SeriesInstanceUid = @Uid",
+                new { Uid = seriesUid, Now = DateTime.UtcNow });
+        }
+
+        public async Task<IEnumerable<DicomSeries>> GetSeriesForStudyAsync(string studyUid)
+        {
+            using var conn = GetConnection();
+            return await conn.QueryAsync<DicomSeries>(
+                "SELECT * FROM DicomSeries WHERE StudyInstanceUid = @Uid AND IsRetrieved = 1", new { Uid = studyUid });
+        }
+
+        // ── Uploaded studies ─────────────────────────────────────────────────────────────
+
+        public async Task UpsertUploadedStudyAsync(UploadedStudy study)
+        {
+            using var conn = GetConnection();
+            await conn.ExecuteAsync(@"
+                INSERT INTO UploadedStudies (StudyInstanceUid, UploadedBy, UploadedAt, PatientName, PatientId, PatientSex,
+                    PatientAge, PatientBirthDate, StudyDate, StudyDescription, Modality, AccessionNumber)
+                VALUES (@StudyInstanceUid, @UploadedBy, @UploadedAt, @PatientName, @PatientId, @PatientSex,
+                    @PatientAge, @PatientBirthDate, @StudyDate, @StudyDescription, @Modality, @AccessionNumber)
+                ON CONFLICT(StudyInstanceUid) DO UPDATE SET
+                    UploadedAt = excluded.UploadedAt, Modality = excluded.Modality", study);
+        }
+
+        public async Task<UploadedStudy?> GetUploadedStudyAsync(string studyUid)
+        {
+            using var conn = GetConnection();
+            return await conn.QueryFirstOrDefaultAsync<UploadedStudy>(
+                "SELECT * FROM UploadedStudies WHERE StudyInstanceUid = @Uid", new { Uid = studyUid });
+        }
+
+        /// <summary>A user's uploaded studies that still have files; forgets the ones that expired.</summary>
+        public async Task<List<UploadedStudy>> GetUploadedStudiesAsync(string username)
+        {
+            using var conn = GetConnection();
+            await conn.ExecuteAsync(@"
+                DELETE FROM UploadedStudies WHERE NOT EXISTS (
+                    SELECT 1 FROM DicomSeries s WHERE s.StudyInstanceUid = UploadedStudies.StudyInstanceUid AND s.IsRetrieved = 1)");
+            return (await conn.QueryAsync<UploadedStudy>(
+                "SELECT * FROM UploadedStudies WHERE UploadedBy = @User ORDER BY UploadedAt DESC", new { User = username })).ToList();
+        }
+
         public async Task<DicomJob?> GetJobAsync(Guid jobId)
         {
             using var conn = GetConnection();

@@ -17,7 +17,8 @@ namespace RadiopaediaConnect.Services
 
         private readonly TimeSpan _pollInterval = TimeSpan.FromSeconds(2);
         private readonly TimeSpan _purgeInterval = TimeSpan.FromMinutes(5);
-        private readonly TimeSpan _retentionPeriod = TimeSpan.FromMinutes(30);
+        // Retrieved and uploaded series are kept for this long after they were last opened
+        private readonly TimeSpan _retentionPeriod = TimeSpan.FromHours(24);
 
         private DateTime _lastPurgeTime = DateTime.MinValue;
         private int _lastActiveJobCount = -1;

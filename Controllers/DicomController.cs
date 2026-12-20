@@ -13,15 +13,18 @@ namespace RadiopaediaConnect.Controllers
         private readonly DicomRepository _repository;
         private readonly DicomScu _dicomScu;
         private readonly SettingsService _settingsService;
+        private readonly UploadService _uploads;
         private readonly ILogger<DicomController> _logger;
 
         public DicomController(
             DicomRepository repository,
             DicomScu dicomScu,
             SettingsService settingsService,
+            UploadService uploads,
             ILogger<DicomController> logger)
         {
             _repository = repository;
+            _uploads = uploads;
             _dicomScu = dicomScu;
             _settingsService = settingsService;
             _logger = logger;
@@ -37,13 +40,18 @@ namespace RadiopaediaConnect.Controllers
                 n.AeTitle,
                 n.Host,
                 Label = $"{n.Name} ({n.AeTitle}@{n.Host})"
-            });
+            }).ToList();
+            // Files uploaded in the browser, listed after the PACS nodes
+            nodes.Add(new { Name = UploadService.SourceName, AeTitle = "", Host = "", Label = UploadService.SourceLabel });
             return Ok(nodes);
         }
 
         [HttpPost("studies")]
         public async Task<IActionResult> SearchStudies([FromBody] DicomSearchCriteria criteria)
         {
+            if (criteria.RemoteNodeName == UploadService.SourceName)
+                return Ok(await _uploads.FindStudiesAsync(criteria, CurrentUser()));
+
             var settings = await _settingsService.GetDicomSettingsAsync();
 
             if (string.IsNullOrEmpty(criteria.RemoteNodeName))
@@ -64,6 +72,9 @@ namespace RadiopaediaConnect.Controllers
         {
             if (string.IsNullOrEmpty(studyUid) || string.IsNullOrEmpty(nodeName))
                 return BadRequest("StudyUID and NodeName are required.");
+
+            if (nodeName == UploadService.SourceName)
+                return Ok(await _uploads.FindSeriesAsync(studyUid));
 
             _logger.LogInformation($"Searching Series on {nodeName} for Study {studyUid}");
 
@@ -92,6 +103,8 @@ namespace RadiopaediaConnect.Controllers
             {
                 if (Directory.Exists(existing.StoragePath) && Directory.EnumerateFiles(existing.StoragePath, "*.dcm").Any())
                 {
+                    // Opening a series keeps it for another retention period
+                    await _repository.TouchSeriesAsync(request.SeriesInstanceUid);
                     return Ok(new PreviewResponse
                     {
                         Status = "Ready",
@@ -99,6 +112,14 @@ namespace RadiopaediaConnect.Controllers
                     });
                 }
             }
+
+            // Uploaded files cannot be fetched again from a PACS once they have expired
+            if (await _repository.GetUploadedStudyAsync(request.StudyInstanceUid) != null)
+                return Ok(new PreviewResponse
+                {
+                    Status = "Failed",
+                    Message = "These uploaded files have been deleted (they are kept for 24 hours after last use). Upload them again."
+                });
 
             bool isAlreadyQueued = await _repository.IsJobPendingOrRunningAsync(request.StudyInstanceUid, request.SeriesInstanceUid);
             if (isAlreadyQueued)
@@ -145,6 +166,8 @@ namespace RadiopaediaConnect.Controllers
                 job.ErrorMessage
             });
         }
+
+        private string CurrentUser() => User.FindFirst("urn:radiopaedia:username")?.Value ?? string.Empty;
 
         public class PreviewRequest
         {
