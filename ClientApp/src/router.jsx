@@ -23,6 +23,13 @@ const router = createBrowserRouter([
                 }),
             },
             {
+                // Teaching editor: works on exported case bundles only, so no login
+                path: 'teach',
+                lazy: async () => ({
+                    Component: (await import('app/pages/TeachPage')).default,
+                }),
+            },
+            {
                 path: 'settings',
                 lazy: async () => ({
                     Component: (await import('app/pages/SettingsPage')).default,
