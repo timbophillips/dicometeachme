@@ -209,6 +209,25 @@ namespace RadiopaediaConnect.Models
         public double Width { get; set; }
     }
 
+    /// <summary>
+    /// How frames are saved for a teaching export (not used for Radiopaedia uploads, which
+    /// stay full-size PNG). Defaults: JPEG at quality 88, long side at most 1024 px.
+    /// </summary>
+    public class OutputFormatDto
+    {
+        /// <summary>"jpeg", "webp" or "png".</summary>
+        [JsonPropertyName("format")]
+        public string Format { get; set; } = "jpeg";
+
+        /// <summary>1–100, for JPEG and WebP.</summary>
+        [JsonPropertyName("quality")]
+        public int Quality { get; set; } = 88;
+
+        /// <summary>Longest side in pixels; 0 keeps the rendered size.</summary>
+        [JsonPropertyName("maxSize")]
+        public int MaxSize { get; set; } = 1024;
+    }
+
     public class DraftCase
     {
         public Guid Id { get; set; }

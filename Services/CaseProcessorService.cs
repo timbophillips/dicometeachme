@@ -583,6 +583,18 @@ namespace RadiopaediaConnect.Services
             string dicomFile, int frameIndex, string outputPath, List<RedactionZoneDto> redactions,
             WindowSettingsDto? window = null, RedactionZoneDto? crop = null)
         {
+            using var frame = await RenderFrameAsync(dicomFile, frameIndex, redactions, window, crop);
+            await frame.Image.SaveAsPngAsync(outputPath);
+        }
+
+        /// <summary>
+        /// Renders one frame with the series' settings: window, then redact, then crop. The
+        /// caller decides how to save it (PNG for Radiopaedia, FrameEncoder for exports).
+        /// </summary>
+        internal static async Task<RenderedFrame> RenderFrameAsync(
+            string dicomFile, int frameIndex, List<RedactionZoneDto>? redactions,
+            WindowSettingsDto? window = null, RedactionZoneDto? crop = null)
+        {
             var file = await DicomFile.OpenAsync(dicomFile);
             var dicomImage = new DicomImage(file.Dataset);
 
@@ -593,7 +605,8 @@ namespace RadiopaediaConnect.Services
                 dicomImage.WindowCenter = window.Center;
                 dicomImage.WindowWidth = window.Width;
             }
-            using (var image = dicomImage.RenderImage(frameIndex).AsSharpImage())
+            var image = dicomImage.RenderImage(frameIndex).AsSharpImage();
+            try
             {
                 image.ProcessPixelRows(accessor =>
                 {
@@ -633,7 +646,12 @@ namespace RadiopaediaConnect.Services
                         image.Mutate(ctx => ctx.Crop(new Rectangle(cx, cy, cw, ch)));
                 }
 
-                await image.SaveAsPngAsync(outputPath);
+                return new RenderedFrame(image, FrameEncoder.DescribeSource(file.Dataset));
+            }
+            catch
+            {
+                image.Dispose();
+                throw;
             }
         }
 
