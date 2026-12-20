@@ -9,6 +9,7 @@
 // Controls:  wheel / one-finger or left drag up-down = scroll the stack
 //            ctrl+wheel / pinch = zoom at the pointer;  right drag / two fingers = pan
 //            double-click = reset the view;  arrow keys = previous / next frame
+//            with `drawing` on, a left-button drag goes to onImagePointer instead of scrolling
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 const ANIMATION_MS = 400;
@@ -25,6 +26,8 @@ const StackViewer = ({
     viewBox: viewBoxProp,   // optional box to animate to (e.g. a zoom preset); null = whole image
     onViewChange,           // called with the current view after user zoom/pan
     interactive = true,     // false: show only (e.g. a student following the presenter)
+    drawing = false,        // true: left drags are reported to onImagePointer (annotation tools)
+    onImagePointer,         // (phase: 'down' | 'move' | 'up', point {x, y} in image pixels) => void
     children,               // SVG content in image coordinates
     className = '',
 }) => {
@@ -194,9 +197,22 @@ const StackViewer = ({
     const pointers = useRef(new Map());
     const gesture = useRef(null);
 
+    const toImage = (e) => {
+        const rect = containerRef.current.getBoundingClientRect();
+        const v = viewRef.current;
+        const { scale, offX, offY } = fit(v, sizeRef.current);
+        return { x: v.x + (e.clientX - rect.left - offX) / scale, y: v.y + (e.clientY - rect.top - offY) / scale };
+    };
+
     const onPointerDown = (e) => {
         if (!interactive) return;
+        containerRef.current.focus({ preventScroll: true });
         containerRef.current.setPointerCapture(e.pointerId);
+        if (drawing && onImagePointer && e.button === 0 && !e.shiftKey && pointers.current.size === 0) {
+            gesture.current = { mode: 'draw', pointerId: e.pointerId };
+            onImagePointer('down', toImage(e));
+            return;
+        }
         pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
         const panMode = e.button === 2 || e.button === 1 || e.shiftKey;
         gesture.current = pointers.current.size >= 2
@@ -205,6 +221,10 @@ const StackViewer = ({
     };
 
     const onPointerMove = (e) => {
+        if (gesture.current?.mode === 'draw' && gesture.current.pointerId === e.pointerId) {
+            onImagePointer('move', toImage(e));
+            return;
+        }
         if (!interactive || !pointers.current.has(e.pointerId)) return;
         const prev = pointers.current.get(e.pointerId);
         const cur = { x: e.clientX, y: e.clientY };
@@ -232,6 +252,11 @@ const StackViewer = ({
     };
 
     const onPointerUp = (e) => {
+        if (gesture.current?.mode === 'draw' && gesture.current.pointerId === e.pointerId) {
+            gesture.current = null;
+            onImagePointer('up', toImage(e));
+            return;
+        }
         pointers.current.delete(e.pointerId);
         if (pointers.current.size === 0) gesture.current = null;
         else if (pointers.current.size === 1) {
@@ -252,13 +277,13 @@ const StackViewer = ({
         <div
             ref={containerRef}
             className={`relative w-full h-full bg-black overflow-hidden select-none outline-none ${className}`}
-            style={{ touchAction: 'none' }}
+            style={{ touchAction: 'none', cursor: drawing ? 'crosshair' : undefined }}
             tabIndex={0}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
-            onDoubleClick={() => interactive && applyView(fullView(width, height))}
+            onDoubleClick={() => interactive && !drawing && applyView(fullView(width, height))}
             onContextMenu={(e) => e.preventDefault()}
             onKeyDown={onKeyDown}
         >
