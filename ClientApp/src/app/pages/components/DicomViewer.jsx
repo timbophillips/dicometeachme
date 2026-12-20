@@ -205,6 +205,7 @@ const DicomViewer = forwardRef(({
         if (!element || !imageIds || imageIds.length === 0) return;
 
         setIsLoading(true);
+        lastReportedWindow.current = null;
 
         const initialIndex = (sliceRange && (activeSlice < sliceRange.start || activeSlice > sliceRange.end))
             ? sliceRange.start : activeSlice;
@@ -221,6 +222,14 @@ const DicomViewer = forwardRef(({
 
                     // Restore a window saved for this series
                     if (initialWindowRef.current) applyWindow(initialWindowRef.current);
+
+                    // Always tell the parent which window is on screen for this stack,
+                    // rather than relying on the render event noticing a change
+                    const win = readWindow();
+                    if (win) {
+                        lastReportedWindow.current = win;
+                        if (onWindowChangeRef.current) onWindowChangeRef.current(win);
+                    }
 
                     cornerstoneTools.clearToolState(element, 'stack');
                     cornerstoneTools.addStackStateManager(element, ['stack']);

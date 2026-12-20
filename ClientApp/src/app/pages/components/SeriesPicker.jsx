@@ -842,10 +842,10 @@ const SeriesPicker = ({ seriesList, selectedSeriesMap, onSeriesUpdate, loading }
                             )}
 
                             {/* Window/level controls */}
-                            {previewJob.status === 'ready' && liveWindow && (
+                            {previewJob.status === 'ready' && previewImageIds.length > 0 && (
                                 <div className="absolute top-2 left-2 z-20 flex items-center gap-1.5 bg-black/60 text-white text-xs px-2 py-1 rounded">
                                     <span className="font-mono" title="Window width / level. Drag on the image to change it.">
-                                        W {liveWindow.width} L {liveWindow.center}
+                                        {liveWindow ? `W ${liveWindow.width} L ${liveWindow.center}` : 'W – L –'}
                                     </span>
                                     {windowPresets.length > 0 && (
                                         <select
