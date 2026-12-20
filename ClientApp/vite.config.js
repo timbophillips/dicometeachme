@@ -36,17 +36,18 @@ export default defineConfig({
     server: {
         host: true,
         port: 5173,
-        https: false,
         proxy: {
             '/api': {
                 target: 'http://localhost:5198',
                 changeOrigin: false,
                 secure: false,
+                xfwd: true, // X-Forwarded-Proto=https so the backend builds https:// OAuth redirect URIs
             },
             '/signin-radiopaedia': {
                 target: 'http://localhost:5198',
                 changeOrigin: false, // Keep false so Backend sees 172.x.x.x Host header
                 secure: false,
+                xfwd: true,
             }
         }
     }
