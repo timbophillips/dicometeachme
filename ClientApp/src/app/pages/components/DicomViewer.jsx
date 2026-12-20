@@ -22,7 +22,7 @@ let isToolsInitialized = false;
 
 const DicomViewer = forwardRef(({
     imageIds,
-    viewMode = 'view', // 'view' | 'redact'
+    viewMode = 'view', // 'view' | 'redact' | 'crop'
     activeSlice = 0,
     onSliceChange,
     sliceRange = null,
@@ -30,12 +30,16 @@ const DicomViewer = forwardRef(({
     onSelectionChange,   // Called with (hasSelection: bool) when selectedId changes
     onRedactionsChange,  // Called with (hasRedactions: bool) when the redactions list changes
     initialWindow = null, // { center, width } to show on load; null = the DICOM header's window
+    crop: propCrop = null, // { x, y, w, h } in image pixels to restore; null = no crop
+    onCropChange,        // Called with (hasCrop: bool) when the crop box is set or cleared
     onWindowChange       // Called with { center, width } whenever the displayed window changes
 }, ref) => {
     const elementRef = useRef(null);
     const [isLoading, setIsLoading] = useState(true);
 
     const [redactions, setRedactions] = useState([]);
+    // One crop box per series, in image pixel coordinates; everything outside it is cut off
+    const [crop, setCrop] = useState(null);
     const [selectedId, setSelectedId] = useState(null);
 
     // This restores the drawings when the user switches back to this series
@@ -51,6 +55,29 @@ const DicomViewer = forwardRef(({
             setRedactions(loaded);
         }
     }, [propRedactions]);
+
+    useEffect(() => {
+        setCrop(propCrop ? { id: 'crop', x: propCrop.x, y: propCrop.y, w: propCrop.w, h: propCrop.h } : null);
+    }, [propCrop]);
+
+    useEffect(() => {
+        if (onCropChange) onCropChange(crop !== null);
+    }, [crop, onCropChange]);
+
+    // Redact and crop mode share the box-drawing code: it works on whichever list is being
+    // edited. The crop "list" holds at most one box, and drawing a new one replaces it.
+    const isEditing = viewMode === 'redact' || viewMode === 'crop';
+    const shapes = viewMode === 'crop' ? (crop ? [crop] : []) : redactions;
+    const setShapes = (update) => {
+        if (viewMode === 'crop') {
+            setCrop(prev => {
+                const next = update(prev ? [prev] : []);
+                return next.length ? { ...next[next.length - 1], id: 'crop' } : null;
+            });
+        } else {
+            setRedactions(update);
+        }
+    };
 
     // Notify parent when a redaction box is selected/deselected
     useEffect(() => {
@@ -120,6 +147,11 @@ const DicomViewer = forwardRef(({
             setRedactions([]);
             setSelectedId(null);
         },
+        getCropData: () => (crop ? { x: crop.x, y: crop.y, w: crop.w, h: crop.h } : null),
+        clearCrop: () => {
+            setCrop(null);
+            setSelectedId(null);
+        },
         deleteSelected: () => {
             if (selectedId) {
                 setRedactions(prev => prev.filter(r => r.id !== selectedId));
@@ -151,6 +183,10 @@ const DicomViewer = forwardRef(({
         const handleKeyDown = (e) => {
             if (viewMode === 'redact' && selectedId && (e.key === 'Delete' || e.key === 'Backspace')) {
                 setRedactions(prev => prev.filter(r => r.id !== selectedId));
+                setSelectedId(null);
+            }
+            if (viewMode === 'crop' && selectedId && (e.key === 'Delete' || e.key === 'Backspace')) {
+                setCrop(null);
                 setSelectedId(null);
             }
         };
@@ -331,7 +367,7 @@ const DicomViewer = forwardRef(({
         try {
             cornerstoneTools.setToolActiveForElement(element, 'StackScrollMouseWheel', {});
 
-            if (mode === 'redact') {
+            if (mode === 'redact' || mode === 'crop') {
                 cornerstoneTools.setToolPassiveForElement(element, 'Wwwc');
             } else {
                 cornerstoneTools.setToolActiveForElement(element, 'Wwwc', { mouseButtonMask: 1 });
@@ -371,7 +407,7 @@ const DicomViewer = forwardRef(({
     };
 
     const handleMouseDown = (e, type, id = null, handle = null) => {
-        if (viewMode !== 'redact' || e.button !== 0) return;
+        if (!isEditing || e.button !== 0) return;
 
         e.preventDefault();
         e.stopPropagation();
@@ -383,10 +419,10 @@ const DicomViewer = forwardRef(({
             setInteraction({ mode: 'drawing', startCoords: mouseImgCoords, activeId: null });
         } else if (type === 'rect') {
             setSelectedId(id);
-            const rect = redactions.find(r => r.id === id);
+            const rect = shapes.find(r => r.id === id);
             setInteraction({ mode: 'moving', activeId: id, startCoords: mouseImgCoords, initialRect: { ...rect } });
         } else if (type === 'handle') {
-            const rect = redactions.find(r => r.id === id);
+            const rect = shapes.find(r => r.id === id);
             setInteraction({ mode: 'resizing', activeId: id, startCoords: mouseImgCoords, initialRect: { ...rect }, handle });
         }
     };
@@ -403,7 +439,7 @@ const DicomViewer = forwardRef(({
             setInteraction(prev => ({ ...prev, currentCoords }));
         }
         else if (interaction.mode === 'moving') {
-            setRedactions(prev => prev.map(r => {
+            setShapes(prev => prev.map(r => {
                 if (r.id !== interaction.activeId) return r;
                 return {
                     ...r,
@@ -429,7 +465,7 @@ const DicomViewer = forwardRef(({
                 newRect.h = newH;
             }
 
-            setRedactions(prev => prev.map(r => r.id === interaction.activeId ? newRect : r));
+            setShapes(prev => prev.map(r => r.id === interaction.activeId ? newRect : r));
         }
     };
 
@@ -444,8 +480,8 @@ const DicomViewer = forwardRef(({
             const h = Math.abs(start.y - current.y);
 
             if (w > 5 && h > 5) {
-                const newId = Date.now();
-                setRedactions(prev => [...prev, { id: newId, x, y, w, h }]);
+                const newId = viewMode === 'crop' ? 'crop' : Date.now();
+                setShapes(prev => [...prev, { id: newId, x, y, w, h }]);
                 setSelectedId(newId);
             }
         }
@@ -463,7 +499,7 @@ const DicomViewer = forwardRef(({
             <div ref={elementRef} className="w-full h-full outline-none block" />
 
             <svg
-                className={`absolute inset-0 w-full h-full z-10 ${viewMode === 'redact' ? 'pointer-events-auto cursor-crosshair' : 'pointer-events-none cursor-default'}`}
+                className={`absolute inset-0 w-full h-full z-10 ${isEditing ? 'pointer-events-auto cursor-crosshair' : 'pointer-events-none cursor-default'}`}
                 onMouseDown={(e) => handleMouseDown(e, 'bg')}
             >
                 {redactions.map((r) => {
@@ -500,6 +536,43 @@ const DicomViewer = forwardRef(({
                         </g>
                     );
                 })}
+
+                {/* Crop box: everything outside it is dimmed, since it will be cut off */}
+                {crop && (() => {
+                    const style = getStyle(crop);
+                    if (style.display === 'none') return null;
+                    const editing = viewMode === 'crop';
+                    return (
+                        <g style={{ pointerEvents: editing ? 'auto' : 'none' }}>
+                            <path
+                                d={`M-10000,-10000H20000V20000H-10000Z M${style.x},${style.y}v${style.height}h${style.width}v${-style.height}Z`}
+                                fill="rgba(0, 0, 0, 0.6)" fillRule="evenodd"
+                                style={{ pointerEvents: 'none' }}
+                            />
+                            <rect
+                                x={style.x} y={style.y} width={style.width} height={style.height}
+                                fill="transparent"
+                                stroke={editing ? "#facc15" : "rgba(250, 204, 21, 0.6)"}
+                                strokeWidth={editing ? 2 : 1}
+                                strokeDasharray="6 3"
+                                onMouseDown={(e) => handleMouseDown(e, 'rect', 'crop')}
+                                style={{ cursor: editing ? 'move' : 'default' }}
+                            />
+                            {editing && ['nw', 'ne', 'sw', 'se'].map(h => {
+                                const hx = h.includes('w') ? style.x - 4 : style.x + style.width - 4;
+                                const hy = h.includes('n') ? style.y - 4 : style.y + style.height - 4;
+                                return (
+                                    <rect
+                                        key={h} x={hx} y={hy} width={8} height={8}
+                                        fill="white" stroke="#facc15" strokeWidth={1}
+                                        style={{ cursor: `${h}-resize` }}
+                                        onMouseDown={(e) => handleMouseDown(e, 'handle', 'crop', h)}
+                                    />
+                                );
+                            })}
+                        </g>
+                    );
+                })()}
 
                 {interaction.mode === 'drawing' && interaction.currentCoords && (() => {
                     const x = Math.min(interaction.startCoords.x, interaction.currentCoords.x);

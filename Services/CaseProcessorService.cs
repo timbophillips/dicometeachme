@@ -296,6 +296,7 @@ namespace RadiopaediaConnect.Services
                     Step = window.Value.Step,
                     Redactions = series.Redactions,
                     Window = series.Window,
+                    Crop = series.Crop,
                     UploadMethod = series.UploadMethod,
                     RowId = series.RowId,
                     IsUploaded = series.IsUploaded
@@ -489,7 +490,7 @@ namespace RadiopaediaConnect.Services
                 await ProcessDicomFrameWithImageSharpAsync(
                     frame.FilePath, frame.FrameIndex,
                     Path.Combine(outputPath, pngName),
-                    series.Redactions, series.Window);
+                    series.Redactions, series.Window, series.Crop);
             }
 
             _logger.LogInformation("[PIPELINE] Series {SeriesUid}: rendered {Count} PNG frame(s)",
@@ -569,7 +570,7 @@ namespace RadiopaediaConnect.Services
                 await ProcessDicomFrameWithImageSharpAsync(
                     frame.FilePath, frame.FrameIndex,
                     Path.Combine(outputPath, pngName),
-                    seriesDto.Redactions, seriesDto.Window);
+                    seriesDto.Redactions, seriesDto.Window, seriesDto.Crop);
             }
 
             _logger.LogInformation("[PIPELINE] Series {SeriesUid}: rendered {Count} PNG frame(s)",
@@ -580,7 +581,7 @@ namespace RadiopaediaConnect.Services
 
         private async Task ProcessDicomFrameWithImageSharpAsync(
             string dicomFile, int frameIndex, string outputPath, List<RedactionZoneDto> redactions,
-            WindowSettingsDto? window = null)
+            WindowSettingsDto? window = null, RedactionZoneDto? crop = null)
         {
             var file = await DicomFile.OpenAsync(dicomFile);
             var dicomImage = new DicomImage(file.Dataset);
@@ -619,6 +620,19 @@ namespace RadiopaediaConnect.Services
                         }
                     }
                 });
+
+                // Crop after redacting: both boxes are in original image coordinates, so neither
+                // has to be adjusted. Clamped to this frame, in case frame sizes differ.
+                if (crop != null)
+                {
+                    int cx = Math.Clamp((int)Math.Round(crop.X), 0, image.Width - 1);
+                    int cy = Math.Clamp((int)Math.Round(crop.Y), 0, image.Height - 1);
+                    int cw = Math.Clamp((int)Math.Round(crop.X + crop.W), cx + 1, image.Width) - cx;
+                    int ch = Math.Clamp((int)Math.Round(crop.Y + crop.H), cy + 1, image.Height) - cy;
+                    if (cw < image.Width || ch < image.Height)
+                        image.Mutate(ctx => ctx.Crop(new Rectangle(cx, cy, cw, ch)));
+                }
+
                 await image.SaveAsPngAsync(outputPath);
             }
         }

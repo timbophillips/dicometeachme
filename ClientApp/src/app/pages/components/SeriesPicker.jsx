@@ -68,6 +68,11 @@ const SeriesPicker = ({ seriesList, selectedSeriesMap, onSeriesUpdate, loading }
     // Holds the redactions to be drawn when the viewer first loads (restored from save)
     const [restoredRedactions, setRestoredRedactions] = useState([]);
 
+    // Crop: one box per series. Restored into the viewer on load, edited in crop mode.
+    const [isCropping, setIsCropping] = useState(false);
+    const [hasCrop, setHasCrop] = useState(false);
+    const [restoredCrop, setRestoredCrop] = useState(null);
+
     // Window/level: the one saved for this series (applied when the viewer loads) and
     // the one currently on screen (reported by the viewer as the user drags W/L)
     const [restoredWindow, setRestoredWindow] = useState(null);
@@ -119,11 +124,14 @@ const SeriesPicker = ({ seriesList, selectedSeriesMap, onSeriesUpdate, loading }
         setIsRedacting(false);
         setHasRedactionSelected(false);
         setHasRedactions(false);
+        setIsCropping(false);
+        setHasCrop(false);
         setCurrentFrameIndex(0);
         setLiveWindow(null);
 
         const savedState = selectedSeriesMap[activeKey];
         setRestoredWindow(savedState?.window ?? null);
+        setRestoredCrop(savedState?.crop ?? null);
 
         if (savedState) {
             setSliceConfig({
@@ -292,6 +300,7 @@ const SeriesPicker = ({ seriesList, selectedSeriesMap, onSeriesUpdate, loading }
                 total: count,
                 redactions: existingRedactions,
                 window: savedState?.window ?? null,
+                crop: savedState?.crop ?? null,
                 // Only stamp uploadMethod:'png' when forced; omit otherwise so the
                 // global case-level setting in DashboardPage takes effect.
                 ...((wasForcedPng || !dicomAvailable) ? { uploadMethod: 'png' } : {})
@@ -321,6 +330,7 @@ const SeriesPicker = ({ seriesList, selectedSeriesMap, onSeriesUpdate, loading }
                         ...configToUse,
                         redactions: newRedactions,
                         window: savedState?.window ?? null,
+                        crop: savedState?.crop ?? null,
                         uploadMethod: 'png' // redactions always force PNG
                     },
                     'select'
@@ -332,6 +342,37 @@ const SeriesPicker = ({ seriesList, selectedSeriesMap, onSeriesUpdate, loading }
         } else {
             setIsRedacting(true);
         }
+    };
+
+    /**
+     * Enters crop mode, or leaves it and saves the box. A crop cuts pixels out of every frame,
+     * so the series has to be rendered: it goes up as PNG, like a redacted series.
+     */
+    const handleCropToggle = () => {
+        if (!isCropping) {
+            setIsCropping(true);
+            return;
+        }
+        if (activeSeries && viewerRef.current) {
+            const newCrop = viewerRef.current.getCropData();
+            const savedState = selectedSeriesMap[activeKey];
+            const hasRedactionsSaved = (savedState?.redactions?.length ?? 0) > 0;
+            if (newCrop || savedState) {
+                onSeriesUpdate(
+                    activeKey,
+                    {
+                        ...entryIdentity(activeSeries, activeSub),
+                        ...currentConfig(),
+                        redactions: savedState?.redactions ?? [],
+                        window: savedState?.window ?? null,
+                        crop: newCrop,
+                        ...((newCrop || hasRedactionsSaved) ? { uploadMethod: 'png' } : {})
+                    },
+                    'select'
+                );
+            }
+        }
+        setIsCropping(false);
     };
 
     /** Saved frame range for the active entry, or the one on the sliders if not yet saved. */
@@ -362,8 +403,9 @@ const SeriesPicker = ({ seriesList, selectedSeriesMap, onSeriesUpdate, loading }
                 ...entryIdentity(activeSeries, activeSub),
                 ...currentConfig(),
                 redactions: savedState?.redactions ?? [],
+                crop: savedState?.crop ?? null,
                 window: win,
-                // Keep a PNG flag forced by something else (redactions); a window alone doesn't
+                // Keep a PNG flag forced by something else (redactions, crop); a window alone doesn't
                 ...(savedState?.uploadMethod === 'png' ? { uploadMethod: 'png' } : {})
             },
             'select'
@@ -383,8 +425,8 @@ const SeriesPicker = ({ seriesList, selectedSeriesMap, onSeriesUpdate, loading }
             activeKey,
             {
                 ...rest,
-                // Redactions still force PNG; otherwise the case-level setting applies again
-                ...((rest.redactions?.length ?? 0) > 0 ? { uploadMethod: 'png' } : {})
+                // Redactions and a crop still force PNG; otherwise the case-level setting applies
+                ...(((rest.redactions?.length ?? 0) > 0 || rest.crop) ? { uploadMethod: 'png' } : {})
             },
             'select'
         );
@@ -471,6 +513,7 @@ const SeriesPicker = ({ seriesList, selectedSeriesMap, onSeriesUpdate, loading }
         setPreviewJob({ status: 'loading', serverStatus: 'Requesting...', jobId: null, error: null });
         setPreviewImageIds([]);
         setIsRedacting(false);
+        setIsCropping(false);
 
         try {
             const response = await fetch('/api/dicom/preview', {
@@ -568,6 +611,7 @@ const SeriesPicker = ({ seriesList, selectedSeriesMap, onSeriesUpdate, loading }
         ? (selectedSeriesMap[activeKey]?.redactions ?? [])
         : [];
     const hasCommittedRedactions = savedRedactions.length > 0;
+    const savedCrop = activeSeries ? (selectedSeriesMap[activeKey]?.crop ?? null) : null;
     const savedWindow = activeSeries ? (selectedSeriesMap[activeKey]?.window ?? null) : null;
     const windowPresets = WINDOW_PRESETS[activeSeries?.modality?.toUpperCase()] ?? [];
 
@@ -576,6 +620,7 @@ const SeriesPicker = ({ seriesList, selectedSeriesMap, onSeriesUpdate, loading }
     // them into one instance per frame, so any frame window can be sent as DICOM.
     const dicomUnavailableReason =
         hasCommittedRedactions ? 'Redactions applied — raw DICOM would bypass pixel-level PHI removal' :
+        savedCrop ? 'Cropped — frames are rendered and cut to the crop box' :
         null;
 
     const dicomAvailable = !dicomUnavailableReason;
@@ -801,11 +846,13 @@ const SeriesPicker = ({ seriesList, selectedSeriesMap, onSeriesUpdate, loading }
                                 <DicomViewer
                                     ref={viewerRef}
                                     imageIds={previewImageIds}
-                                    viewMode={isRedacting ? 'redact' : 'view'}
+                                    viewMode={isRedacting ? 'redact' : isCropping ? 'crop' : 'view'}
                                     activeSlice={currentFrameIndex}
                                     onSliceChange={handleViewerSliceChange}
                                     sliceRange={{ start: sliceConfig.start - 1, end: sliceConfig.end - 1 }}
                                     redactions={restoredRedactions}
+                                    crop={restoredCrop}
+                                    onCropChange={setHasCrop}
                                     onSelectionChange={setHasRedactionSelected}
                                     onRedactionsChange={setHasRedactions}
                                     initialWindow={restoredWindow}
@@ -913,7 +960,8 @@ const SeriesPicker = ({ seriesList, selectedSeriesMap, onSeriesUpdate, loading }
                                         <div className="flex items-center bg-white dark:bg-slate-800 rounded border border-slate-300 dark:border-slate-600 p-0.5 shadow-sm">
                                             <button
                                                 onClick={handleRedactionToggle}
-                                                className={`px-3 py-1 text-xs font-bold uppercase rounded transition-colors ${isRedacting
+                                                disabled={isCropping}
+                                                className={`px-3 py-1 text-xs font-bold uppercase rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${isRedacting
                                                     ? 'bg-red-500 text-white shadow-inner shadow-red-700'
                                                     : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
                                                     }`}
@@ -942,6 +990,36 @@ const SeriesPicker = ({ seriesList, selectedSeriesMap, onSeriesUpdate, loading }
                                                                 ? 'text-slate-500 hover:text-red-500 hover:bg-slate-100 dark:hover:bg-slate-700'
                                                                 : 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
                                                             }`}
+                                                    >
+                                                        Clear
+                                                    </button>
+                                                </>
+                                            )}
+                                            <div className="w-px h-4 bg-slate-300 dark:bg-slate-600 mx-1"></div>
+                                            <button
+                                                onClick={handleCropToggle}
+                                                disabled={isRedacting}
+                                                title={isCropping
+                                                    ? 'Save the crop box'
+                                                    : 'Draw one box to keep; everything outside it is cut from every frame (uploads as PNG)'}
+                                                className={`px-3 py-1 text-xs font-bold uppercase rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${isCropping
+                                                    ? 'bg-yellow-500 text-white shadow-inner shadow-yellow-700'
+                                                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
+                                                    }`}
+                                            >
+                                                {isCropping ? 'Save crop' : (savedCrop ? 'Crop ✓' : 'Crop')}
+                                            </button>
+                                            {isCropping && (
+                                                <>
+                                                    <div className="w-px h-4 bg-slate-300 dark:bg-slate-600 mx-1"></div>
+                                                    <button
+                                                        onClick={() => viewerRef.current?.clearCrop()}
+                                                        disabled={!hasCrop}
+                                                        className={`px-2 py-1 text-xs rounded transition-colors ${hasCrop
+                                                                ? 'text-slate-500 hover:text-red-500 hover:bg-slate-100 dark:hover:bg-slate-700'
+                                                                : 'text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                                                            }`}
+                                                        title="Remove the crop box"
                                                     >
                                                         Clear
                                                     </button>

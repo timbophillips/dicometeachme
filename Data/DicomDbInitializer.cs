@@ -131,6 +131,9 @@ namespace RadiopaediaConnect.Data
             // NULL means the DICOM header's own window.
             EnsureColumnExists(conn, "DraftCaseSeries", "WindowJson", "TEXT");
 
+            // Per-series crop box (JSON {x,y,w,h} in image pixels); NULL means the whole frame.
+            EnsureColumnExists(conn, "DraftCaseSeries", "CropJson", "TEXT");
+
             // Case-level upload format for a case saved to finish later (Status 'Saved'). Each
             // series row only records whether it was forced to PNG, so without this the user's
             // own DICOM/PNG choice would be lost on resume. NULL on every submitted case.

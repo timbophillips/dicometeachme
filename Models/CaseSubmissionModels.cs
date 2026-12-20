@@ -103,6 +103,13 @@ namespace RadiopaediaConnect.Models
         public WindowSettingsDto? Window { get; set; }
 
         /// <summary>
+        /// Box to keep, in original image pixel coordinates (the same space as Redactions).
+        /// Frames are cut to it after redaction. Null means the whole frame.
+        /// </summary>
+        [JsonPropertyName("crop")]
+        public RedactionZoneDto? Crop { get; set; }
+
+        /// <summary>
         /// Set when the user split a source series into independent parts in the picker
         /// (e.g. the two planes of a biplane angio run, which the PACS stores under one
         /// SeriesInstanceUID). Null means "the whole series" — the default for everything else.
@@ -162,12 +169,12 @@ namespace RadiopaediaConnect.Models
 
         /// <summary>
         /// Returns true when native DICOM upload is eligible.
-        /// Redactions always force PNG. A chosen window does not: native DICOM carries it in
+        /// Redactions and a crop always force PNG. A chosen window does not: native DICOM carries it in
         /// the WindowCenter/WindowWidth tags of the anonymised files. Whether a multiframe run can be split into one
         /// instance per frame is decided in the pipeline, once the files are on disk.
         /// </summary>
         [System.Text.Json.Serialization.JsonIgnore]
-        public bool RequestsDicom => UploadMethod == "dicom" && !Redactions.Any();
+        public bool RequestsDicom => UploadMethod == "dicom" && !Redactions.Any() && Crop == null;
 
         /// <summary>DraftCaseSeries row ID (populated from the DB, never from the client).</summary>
         [JsonIgnore]

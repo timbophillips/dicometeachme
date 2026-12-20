@@ -221,6 +221,7 @@ const DashboardPage = ({ user, onLogout }) => {
                         total: Math.floor((se.end - se.start) / Math.max(1, se.step)) + 1,
                         redactions: se.redactions ?? [],
                         window: se.window ?? null,
+                        crop: se.crop ?? null,
                         // kept so the case can be saved or submitted without reopening every study
                         seriesDescription: se.seriesdescription,
                         modality: se.modality,
@@ -638,6 +639,7 @@ const DashboardPage = ({ user, onLogout }) => {
             step: sData.step,
             redactions: sData.redactions || [],
             window: sData.window ?? null,
+            crop: sData.crop ?? null,
             uploadMethod: forcedPng ? 'png' : (forSubmit ? uploadMethod : 'dicom')
         };
     };
@@ -1186,6 +1188,7 @@ const DashboardPage = ({ user, onLogout }) => {
                                                 </p>
                                                 <ul className="text-xs text-slate-500 dark:text-slate-400 list-disc list-inside space-y-0.5 ml-1">
                                                     <li>Series with image redactions (pixel manipulation requires PNG conversion)</li>
+                                                    <li>Cropped series (frames are cut to the crop box)</li>
                                                     <li>Cine runs stored as a video stream (MPEG / H.264), where individual frames cannot be separated out</li>
                                                 </ul>
                                                 <p className="text-xs text-slate-500 dark:text-slate-400">
